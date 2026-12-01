@@ -1,4 +1,4 @@
-# دليل تكامل الشركاء التجاريين — واجهة طبيبي كونكت (Tebiby Connect API Partner Integration Guide)
+# دليل تكامل الشركاء التجاريين — واجهة نَسَق خفَّاق كونكت (Nasaq Khaffaq Connect API Partner Integration Guide)
 
 > **الإصدار:** 1.0.0 (Connect API v1)  
 > **تاريخ التحديث:** نوفمبر 2026  
@@ -6,9 +6,9 @@
 
 ---
 
-## 1. نظرة عامة على واجهة طبيبي كونكت (Overview)
+## 1. نظرة عامة على واجهة نَسَق خفَّاق كونكت (Overview)
 
-واجهة **طبيبي كونكت (Tebiby Connect API)** هي واجهة برمجية سحابية موحدة تربط الشركاء الخارجيين مباشرة بمرافق وشبكة أطباء طبيبي، مما يتيح:
+واجهة **نَسَق خفَّاق كونكت (Nasaq Khaffaq Connect API)** هي واجهة برمجية سحابية موحدة تربط الشركاء الخارجيين مباشرة بمرافق وشبكة أطباء نَسَق خفَّاق، مما يتيح:
 1. **استعراض الدليل الطبي المباشر:** استعلام الفروع، التخصصات، الأطباء، والخدمات المتاحة لكل فرع.
 2. **الاستعلام الدقيق عن التوفر:** معرفة الفترات الزمنية المتاحة (Slots) في الوقت الفعلي مع مراعاة جداول الأطباء وسعة الحجز الفوري وقوائم الانتظار.
 3. **تنفيذ وإدارة الحجوزات:** إنشاء وتأكيد وإلغاء المواعيد دون تدخل يدوي من موظفي الاستقبال.
@@ -20,8 +20,8 @@
 
 | البيئة | النطاق الأساسي (Base URL) | نوع المفاتيح | الغرض |
 | :--- | :--- | :--- | :--- |
-| **التجريبية (Sandbox)** | `https://sandbox-api.tebiby.com/connect/v1` | `pk_test_...` / `sk_test_...` | التطوير، الاختبار، ومحاكاة الحجوزات دون إرسال رسائل حقيقية |
-| **الإنتاجية (Live / Production)** | `https://api.tebiby.com/connect/v1` | `pk_live_...` / `sk_live_...` | الحجوزات الفعلية لمرضى المنشآت الحقيقية |
+| **التجريبية (Sandbox)** | `https://sandbox-api.nasaq-khaffaq.com/connect/v1` | `pk_test_...` / `sk_test_...` | التطوير، الاختبار، ومحاكاة الحجوزات دون إرسال رسائل حقيقية |
+| **الإنتاجية (Live / Production)** | `https://api.nasaq-khaffaq.com/connect/v1` | `pk_live_...` / `sk_live_...` | الحجوزات الفعلية لمرضى المنشآت الحقيقية |
 
 > [!IMPORTANT]
 > **صمام الأمان للبيئات (Boot Guard):**  
@@ -37,7 +37,7 @@
 graph LR
     A["تطبيق المتصفح / الموبايل للعميل"] -->|"X-Publishable-Key: pk_..."| B["Tebiby Connect API (قراءة فقط)"]
     C["خادم الشريك الخلفي (Backend Server)"] -->|"Authorization: Bearer sk_..."| B
-    B -->|"عمليات حجز وتعديل آمنة"| D[قاعدة بيانات طبيبي]
+    B -->|"عمليات حجز وتعديل آمنة"| D[قاعدة بيانات نَسَق خفَّاق]
 ```
 
 ### 1. المفتاح السري (Secret Key — `sk_...`)
@@ -92,7 +92,7 @@ sequenceDiagram
     autonumber
     actor Patient as المريض
     participant Partner as نظام الشريك (Partner Server)
-    participant Connect as طبيبي كونكت (Tebiby Connect API)
+    participant Connect as نَسَق خفَّاق كونكت (Nasaq Khaffaq Connect API)
 
     Partner->>Connect: GET /facilities/{id}/doctors (استعلام الأطباء المتاحين)
     Connect-->>Partner: 200 OK (قائمة الأطباء والأسعار ومدة الكشف)
@@ -113,7 +113,7 @@ sequenceDiagram
 ### الخطوة 1: استعلام قائمة الأطباء وتفاصيل الكشف
 ```http
 GET /connect/v1/facilities/1/doctors HTTP/1.1
-Host: sandbox-api.tebiby.com
+Host: sandbox-api.nasaq-khaffaq.com
 Authorization: Bearer sk_test_xxxxxxxxxxxxxxxxxxxxxxxxxxxx
 Accept: application/json
 ```
@@ -140,7 +140,7 @@ Accept: application/json
 ### الخطوة 2: فحص التوفر والمواعيد الشاغرة (Availability)
 ```http
 GET /connect/v1/facilities/1/doctors/14/availability?date=2026-11-25 HTTP/1.1
-Host: sandbox-api.tebiby.com
+Host: sandbox-api.nasaq-khaffaq.com
 Authorization: Bearer sk_test_xxxxxxxxxxxxxxxxxxxxxxxxxxxx
 ```
 
@@ -176,7 +176,7 @@ Authorization: Bearer sk_test_xxxxxxxxxxxxxxxxxxxxxxxxxxxx
 
 ```http
 POST /connect/v1/facilities/1/appointments HTTP/1.1
-Host: sandbox-api.tebiby.com
+Host: sandbox-api.nasaq-khaffaq.com
 Authorization: Bearer sk_test_xxxxxxxxxxxxxxxxxxxxxxxxxxxx
 Idempotency-Key: a1b2c3d4-e5f6-7890-abcd-ef1234567890
 Content-Type: application/json
@@ -222,7 +222,7 @@ Content-Type: application/json
 
 ```http
 GET /connect/v1/queue/qtok_live_7f8a9b0c1d2e3f4a5b6c HTTP/1.1
-Host: sandbox-api.tebiby.com
+Host: sandbox-api.nasaq-khaffaq.com
 ```
 
 **الاستجابة:**
@@ -242,7 +242,7 @@ Host: sandbox-api.tebiby.com
 ### الخطوة 5: إلغاء الموعد (Cancel Appointment)
 ```http
 POST /connect/v1/facilities/1/appointments/TB-KR4821/cancel HTTP/1.1
-Host: sandbox-api.tebiby.com
+Host: sandbox-api.nasaq-khaffaq.com
 Authorization: Bearer sk_test_xxxxxxxxxxxxxxxxxxxxxxxxxxxx
 Idempotency-Key: c9d8e7f6-a5b4-3210-fedc-ba9876543210
 Content-Type: application/json
@@ -265,7 +265,7 @@ use GuzzleHttp\Client;
 use Ramsey\Uuid\Uuid;
 
 $client = new Client([
-    'base_uri' => 'https://sandbox-api.tebiby.com/connect/v1/',
+    'base_uri' => 'https://sandbox-api.nasaq-khaffaq.com/connect/v1/',
     'timeout'  => 10.0,
 ]);
 
@@ -301,7 +301,7 @@ const axios = require('axios');
 const { v4: uuidv4 } = require('uuid');
 
 const client = axios.create({
-  baseURL: 'https://sandbox-api.tebiby.com/connect/v1',
+  baseURL: 'https://sandbox-api.nasaq-khaffaq.com/connect/v1',
   timeout: 10000,
   headers: {
     'Authorization': 'Bearer sk_test_xxxxxxxxxxxxxxxxxxxxxxxxxxxx',
@@ -352,7 +352,7 @@ bookAppointment();
 import uuid
 import requests
 
-BASE_URL = "https://sandbox-api.tebiby.com/connect/v1"
+BASE_URL = "https://sandbox-api.nasaq-khaffaq.com/connect/v1"
 SECRET_KEY = "sk_test_xxxxxxxxxxxxxxxxxxxxxxxxxxxx"
 
 payload = {
@@ -392,7 +392,7 @@ else:
 
 ```json
 {
-  "type": "https://api.tebiby.com/errors/ERR_VALIDATION_FAILED",
+  "type": "https://api.nasaq-khaffaq.com/errors/ERR_VALIDATION_FAILED",
   "title": "Validation Failed",
   "status": 422,
   "code": "ERR_VALIDATION_FAILED",
@@ -444,9 +444,9 @@ else:
 - [ ] حفظ وتوثيق الـ `X-Request-Id` في سجلات خادمكم للمطابقة السريعة عند طلب الدعم.
 - [ ] حماية المفتاح السري `sk_live_...` وحفظه في متغيرات البيئة المشفرة (Vault / Secret Manager).
 - [ ] التحقق من جاهزية نظامكم للتعامل مع استجابات الأخطاء `application/problem+json`.
-- [ ] طلب اعتماد وتفعيل مفاتيح الإنتاج `sk_live_...` من إدارة طبيبي.
+- [ ] طلب اعتماد وتفعيل مفاتيح الإنتاج `sk_live_...` من إدارة نَسَق خفَّاق.
 
 ---
 
 **لطلب الدعم الفني أو الاستفسارات المعمارية:**  
-فريق تكامل طبيبي كونكت: `api-support@tebiby.com`
+فريق تكامل نَسَق خفَّاق كونكت: `api-support@nasaq-khaffaq.com`

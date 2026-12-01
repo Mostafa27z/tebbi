@@ -39,6 +39,7 @@ export interface RoleAssignmentItem {
     scope_id: number;
     scope_name: string;
     created_at: string;
+    assigned_at?: string;
 }
 
 export interface UserSimple {

@@ -62,7 +62,7 @@ export const Pagination: React.FC<PaginationProps> = ({
                 {onPageSizeChange && (
                     <div className="flex items-center gap-1.5 mr-2">
                         <span className="text-[11px] text-gray-400">لكل صفحة:</span>
-                        <div className="w-16">
+                        <div className="w-22 min-w-[5rem]">
                             <CustomSelect
                                 size="sm"
                                 menuWidth="trigger"

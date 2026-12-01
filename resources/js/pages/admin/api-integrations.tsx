@@ -154,7 +154,7 @@ export default function AdminApiIntegrationsPage({ facilities = [], allFacilitie
 
     return (
         <AdminDashboardLayout activeTab="api-integrations">
-            <Head title="إدارة بوابات الربط البرمجي للشركاء (Tebiby Connect API) - الإدارة العامة" />
+            <Head title="إدارة بوابات الربط البرمجي للشركاء (Nasaq Khaffaq Connect API) - الإدارة العامة" />
 
             <div className="space-y-6 font-['Tajawal']" dir="rtl">
                 {/* KPI Metrics Cards */}

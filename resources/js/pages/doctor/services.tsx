@@ -187,7 +187,7 @@ export default function DoctorServicesPage({
                     <MetricCard
                         title="نطاق الأسعار"
                         value={priceRangeText}
-                        subtitle="قبل احتساب ضريبة القيمة المضافة"
+                        subtitle="السعر النهائي المعروض للمريض عند الحجز"
                         icon={<DollarSign className="w-5 h-5 text-[#005ab5]" />}
                         iconBg="bg-blue-50"
                     />

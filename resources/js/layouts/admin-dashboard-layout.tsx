@@ -214,16 +214,18 @@ export const AdminDashboardLayout: React.FC<AdminDashboardLayoutProps> = ({
                     'h-18 px-5 border-b border-gray-100 flex items-center shrink-0 bg-white transition-all',
                     desktopCollapsed ? 'lg:justify-center lg:px-2 justify-between' : 'justify-between'
                 )}>
-                    <Link href="/" className="flex items-center gap-3 group">
-                        <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#005ab5] to-[#0072e2] flex items-center justify-center text-white shadow-md shadow-blue-500/20 group-hover:scale-105 transition-transform shrink-0">
-                            <ShieldCheck className="w-6 h-6" />
-                        </div>
-                        <div className={cn('transition-opacity duration-200', desktopCollapsed ? 'lg:hidden' : 'block')}>
-                            <span className="font-black text-lg tracking-tight text-[#005ab5] font-['Cairo'] block leading-tight">
-                                طبيبي
-                            </span>
-                            <span className="text-[10px] text-gray-400 font-bold block">
-                                لوحة الإدارة العليا
+                    <Link href="/" className="flex items-center gap-2.5 group">
+                        <img
+                            src="/logo.webp"
+                            alt="نَسَق خفَّاق"
+                            className={cn(
+                                'object-contain shrink-0 transition-transform group-hover:scale-105 duration-200 drop-shadow-xs',
+                                desktopCollapsed ? 'h-9 w-9' : 'h-11 sm:h-12 w-auto max-w-[170px]'
+                            )}
+                        />
+                        <div className={cn('transition-opacity duration-200 border-r border-gray-200 pr-2', desktopCollapsed ? 'lg:hidden' : 'block')}>
+                            <span className="text-[10px] font-bold text-gray-400 block leading-tight">
+                                لوحة الإدارة
                             </span>
                         </div>
                     </Link>
@@ -314,13 +316,13 @@ export const AdminDashboardLayout: React.FC<AdminDashboardLayoutProps> = ({
                         'bg-white rounded-2xl border border-gray-200/80 flex items-center gap-2.5 transition-all',
                         desktopCollapsed ? 'lg:p-2 lg:justify-center p-3 justify-between' : 'p-3 justify-between'
                     )}>
-                        <div className="flex items-center gap-2.5 min-w-0" title="مدير منصة طبيبي">
+                        <div className="flex items-center gap-2.5 min-w-0" title="مدير منصة نَسَق خفَّاق">
                             <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-[#005ab5] to-blue-400 flex items-center justify-center text-white font-black text-xs font-['Cairo'] shadow-xs shrink-0">
                                 م.ع
                             </div>
                             <div className={cn('min-w-0', desktopCollapsed ? 'lg:hidden' : 'block')}>
                                 <span className="block text-xs font-black text-gray-900 truncate font-['Cairo']">
-                                    مدير منصة طبيبي
+                                    مدير منصة نَسَق خفَّاق
                                 </span>
                                 <span className="block text-[10px] text-emerald-600 font-bold">
                                     مشرف عام معتمد

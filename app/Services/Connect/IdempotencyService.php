@@ -20,7 +20,7 @@ class IdempotencyService
 
         if (empty($idempotencyKey)) {
             abort(response()->json([
-                'type' => 'https://connect.tebiby.com/errors/err-idempotency-key-required',
+                'type' => 'https://connect.nasaq-khaffaq.com/errors/err-idempotency-key-required',
                 'title' => 'Idempotency Key Required',
                 'status' => 400,
                 'detail' => 'The Idempotency-Key header is required for state-mutating requests.',
@@ -40,7 +40,7 @@ class IdempotencyService
             if ($existing->status === 'completed') {
                 if ($existing->request_hash !== $requestHash) {
                     abort(response()->json([
-                        'type' => 'https://connect.tebiby.com/errors/err-payload-mismatch',
+                        'type' => 'https://connect.nasaq-khaffaq.com/errors/err-payload-mismatch',
                         'title' => 'Payload Mismatch',
                         'status' => 422,
                         'detail' => 'The request payload does not match the original request for this Idempotency-Key.',
@@ -62,7 +62,7 @@ class IdempotencyService
             if ($existing->status === 'in_progress') {
                 if ($existing->locked_at && $existing->locked_at->isAfter(now()->subSeconds(30))) {
                     abort(response()->json([
-                        'type' => 'https://connect.tebiby.com/errors/err-conflict-in-flight',
+                        'type' => 'https://connect.nasaq-khaffaq.com/errors/err-conflict-in-flight',
                         'title' => 'Request In Flight',
                         'status' => 409,
                         'detail' => 'A matching request with this Idempotency-Key is currently being processed.',

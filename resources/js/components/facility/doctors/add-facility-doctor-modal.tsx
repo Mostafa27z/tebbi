@@ -8,6 +8,7 @@ import {
     ModalFooter,
     ChoicePillGroup,
     EmptyStateCard,
+    InternationalPhoneInput,
 } from '@/components/common';
 import { FacilitySpecialtyItem, AvailableFacilityDoctor } from './types';
 
@@ -174,17 +175,15 @@ export const AddFacilityDoctorModal: React.FC<AddFacilityDoctorModalProps> = Rea
                                 dir="ltr"
                                 value={newDoctorForm.data.email}
                                 onChange={(e) => newDoctorForm.setData('email', e.target.value)}
-                                placeholder="doctor@tebiby.com"
+                                placeholder="doctor@nasaq-khaffaq.com"
                                 error={newDoctorForm.errors.email}
                             />
 
-                            <FormInput
+                            <InternationalPhoneInput
                                 label="رقم الجوال"
-                                type="tel"
-                                dir="ltr"
                                 value={newDoctorForm.data.phone}
-                                onChange={(e) => newDoctorForm.setData('phone', e.target.value)}
-                                placeholder="05XXXXXXXX"
+                                onChange={(fullPhone) => newDoctorForm.setData('phone', fullPhone)}
+                                error={newDoctorForm.errors.phone}
                             />
 
                             <FormInput

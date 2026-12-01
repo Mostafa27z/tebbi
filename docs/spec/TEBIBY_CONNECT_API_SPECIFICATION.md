@@ -1,4 +1,4 @@
-# دليل التكامل والربط البرمجي — منصة طبيبي (Tebiby Connect API)
+# دليل التكامل والربط البرمجي — منصة نَسَق خفَّاق (Nasaq Khaffaq Connect API)
 ## وثيقة المواصفات الفنية الشاملة والمعمارية المقاومة للأخطاء (Enterprise Resilient Architecture RFC)
 
 > **الإصدار:** 2.4.0 (Technical RFC & Implementation Blueprint - Pending Client Sign-Off)  

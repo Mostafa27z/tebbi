@@ -1,4 +1,4 @@
-# دليل الربط البرمجي للشركاء والمطورين — منصة طبيبي (Tebiby Connect Partner Reference)
+# دليل الربط البرمجي للشركاء والمطورين — منصة نَسَق خفَّاق (Nasaq Khaffaq Connect Partner Reference)
 ## OpenAPI 3.1 Specification, Public Status Matrix, and Developer Integration Guide
 
 > **الإصدار:** 2.4.0 (Connect Public API Contract & Partner Reference)  

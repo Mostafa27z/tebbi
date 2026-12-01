@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { useForm } from '@inertiajs/react';
 import { User, Mail, Phone, IdCard } from 'lucide-react';
-import { Modal, FormInput, PasswordInput, ModalFooter } from '@/components/common';
+import { Modal, FormInput, PasswordInput, ModalFooter, InternationalPhoneInput } from '@/components/common';
 import { ReceptionistItem } from './types';
 
 interface EditReceptionistModalProps {
@@ -78,14 +78,11 @@ export const EditReceptionistModal: React.FC<EditReceptionistModalProps> = React
                     />
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <FormInput
+                        <InternationalPhoneInput
                             label="رقم الجوال"
-                            placeholder="0501234567"
-                            dir="ltr"
                             value={editForm.data.phone}
-                            onChange={(e) => editForm.setData('phone', e.target.value)}
+                            onChange={(fullPhone) => editForm.setData('phone', fullPhone)}
                             error={editForm.errors.phone}
-                            icon={<Phone className="w-4 h-4" />}
                         />
 
                         <FormInput

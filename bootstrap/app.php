@@ -217,4 +217,40 @@ return Application::configure(basePath: dirname(__DIR__))
                 'timestamp' => $timestamp,
             ], 500, ['Content-Type' => 'application/problem+json; charset=utf-8']);
         });
+
+        // Inertia Error Page Renderer for web application HTTP status codes
+        $exceptions->respond(function (\Symfony\Component\HttpFoundation\Response $response, \Throwable $exception, \Illuminate\Http\Request $request) {
+            if ($request->is('connect/*') || $request->is('api/*')) {
+                return $response;
+            }
+
+            $statusCode = $response->getStatusCode();
+            if (in_array($statusCode, [404, 403, 500, 503, 419])) {
+                if ($request->header('X-Inertia') || $request->acceptsHtml()) {
+                    $rawMessage = $exception instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface ? $exception->getMessage() : null;
+
+                    $arabicMessage = match ($statusCode) {
+                        404 => 'عذراً! الصفحة التي تبحث عنها غير موجودة',
+                        403 => 'غير مصرح لك بالوصول إلى هذه الصفحة',
+                        419 => 'انتهت صلاحية جلسة العمل، يرجى تحديث الصفحة',
+                        503 => 'المنصة قيد الصيانة الدورية المجدولة',
+                        default => 'نعتذر منك، حدث خطأ غير متوقع في الخادم',
+                    };
+
+                    // Only use custom message if it contains Arabic characters (avoiding raw Symfony/PHP errors)
+                    if ($rawMessage && preg_match('/[\x{0600}-\x{06FF}]/u', $rawMessage)) {
+                        $arabicMessage = $rawMessage;
+                    }
+
+                    return \Inertia\Inertia::render('error/index', [
+                        'status' => $statusCode,
+                        'message' => $arabicMessage,
+                    ])
+                    ->toResponse($request)
+                    ->setStatusCode($statusCode);
+                }
+            }
+
+            return $response;
+        });
     })->create();

@@ -10,9 +10,15 @@ Route::middleware('auth')->group(function () {
 
     Route::get('settings/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('settings/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::patch('settings/doctor-profile', [ProfileController::class, 'updateDoctorProfile'])->name('profile.doctor.update');
     Route::post('settings/avatar', [ProfileController::class, 'uploadAvatar'])->name('profile.avatar.upload');
     Route::delete('settings/avatar', [ProfileController::class, 'deleteAvatar'])->name('profile.avatar.delete');
     Route::delete('settings/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+
+    // Facility Profile & Logo Settings
+    Route::patch('settings/facility', [ProfileController::class, 'updateFacility'])->name('settings.facility.update');
+    Route::post('settings/facility/logo', [ProfileController::class, 'uploadFacilityLogo'])->name('settings.facility.logo.upload');
+    Route::delete('settings/facility/logo', [ProfileController::class, 'deleteFacilityLogo'])->name('settings.facility.logo.delete');
 
     Route::get('settings/password', [PasswordController::class, 'edit'])->name('password.edit');
     Route::put('settings/password', [PasswordController::class, 'update'])->name('password.update');

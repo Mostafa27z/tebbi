@@ -182,7 +182,7 @@ export const GroupModal: React.FC<GroupModalProps> = React.memo(({
                     >
                         <span className="text-[11px] text-slate-500 ml-1.5">معاينة رابط الصفحة:</span>
                         <span className="font-mono font-bold text-[11px] text-[#005ab5]" dir="ltr">
-                            {typeof window !== 'undefined' ? window.location.origin : 'https://tebiby.com'}/group/{data.slug || 'your-group-name'}
+                            {typeof window !== 'undefined' ? window.location.origin : 'https://nasaq-khaffaq.com'}/group/{data.slug || 'your-group-name'}
                         </span>
                     </InfoBanner>
                 </div>

@@ -17,14 +17,15 @@ import {
     UserCheck,
     CheckCircle2,
     ClipboardList,
-    Settings
+    Settings,
+    BarChart3
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { AvailabilityDialog } from '@/components/doctor/availability-dialog';
 import { LiveSyncIndicator } from '@/components/common/live-sync-indicator';
 import { LiveSyncController, useInertiaLiveSync } from '@/hooks/use-live-sync';
 
-export type DoctorTab = 'consultation' | 'services' | 'history' | 'schedule';
+export type DoctorTab = 'overview' | 'consultation' | 'services' | 'history' | 'schedule';
 
 interface DoctorDashboardLayoutProps {
     children: React.ReactNode;
@@ -86,12 +87,23 @@ export const DoctorDashboardLayout: React.FC<DoctorDashboardLayoutProps> = ({
     };
 
     const resolvedTab: DoctorTab = activeTab || (
+        url.startsWith('/doctor/overview') ? 'overview' :
         url.startsWith('/doctor/services') ? 'services' :
         url.startsWith('/doctor/history') ? 'history' :
         url.startsWith('/doctor/schedule') ? 'schedule' : 'consultation'
     );
 
     const navItems = [
+        {
+            id: 'overview' as DoctorTab,
+            href: '/doctor/overview',
+            label: 'نظرة عامة والتحليلات',
+            description: 'إحصائيات الكشوفات والأداء اليومي',
+            icon: BarChart3,
+            color: 'text-indigo-600',
+            bg: 'bg-indigo-50',
+            count: undefined,
+        },
         {
             id: 'consultation' as DoctorTab,
             href: '/doctor/dashboard',
@@ -319,12 +331,13 @@ export const DoctorDashboardLayout: React.FC<DoctorDashboardLayoutProps> = ({
                 )}
             >
                 {/* Header Bar */}
-                <header className="h-20 bg-white border-b border-gray-200/80 sticky top-0 z-30 px-4 sm:px-8 flex items-center justify-between">
-                    <div className="flex items-center gap-3">
+                <header className="h-16 sm:h-20 bg-white border-b border-gray-200/80 sticky top-0 z-30 px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 sm:gap-3 min-w-0">
                         <button
                             type="button"
                             onClick={() => setMobileOpen(true)}
-                            className="lg:hidden p-2 rounded-xl text-gray-500 hover:bg-gray-100 transition-colors"
+                            className="lg:hidden p-2 rounded-xl text-gray-600 hover:bg-gray-100 transition-colors shrink-0"
+                            aria-label="فتح القائمة"
                         >
                             <Menu className="w-5 h-5" />
                         </button>
@@ -332,7 +345,7 @@ export const DoctorDashboardLayout: React.FC<DoctorDashboardLayoutProps> = ({
                         <button
                             type="button"
                             onClick={() => setDesktopCollapsed(!desktopCollapsed)}
-                            className="hidden lg:flex p-2 rounded-xl text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer"
+                            className="hidden lg:flex p-2 rounded-xl text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer shrink-0"
                             title={desktopCollapsed ? 'توسيع القائمة' : 'تصغير القائمة'}
                         >
                             {desktopCollapsed ? (
@@ -342,17 +355,17 @@ export const DoctorDashboardLayout: React.FC<DoctorDashboardLayoutProps> = ({
                             )}
                         </button>
 
-                        <div className="flex items-center gap-2 text-xs">
-                            <span className="font-bold text-gray-400 hidden sm:inline">عيادة الطبيب</span>
-                            <ChevronLeft className="w-3.5 h-3.5 text-gray-300 hidden sm:inline" />
-                            <span className="font-black text-gray-900 text-sm font-['Cairo']">
+                        <div className="flex items-center gap-2 text-xs min-w-0">
+                            <span className="font-bold text-gray-400 hidden sm:inline shrink-0">عيادة الطبيب</span>
+                            <ChevronLeft className="w-3.5 h-3.5 text-gray-300 hidden sm:inline shrink-0" />
+                            <span className="font-black text-gray-900 text-xs sm:text-sm font-['Cairo'] truncate">
                                 {currentNav.label}
                             </span>
                         </div>
                     </div>
 
                     {/* Top Actions: Live Sync, Availability & Call Next */}
-                    <div className="flex items-center gap-2.5 sm:gap-3">
+                    <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
                         <LiveSyncIndicator sync={activeLiveSync} />
 
                         <button
@@ -383,9 +396,9 @@ export const DoctorDashboardLayout: React.FC<DoctorDashboardLayoutProps> = ({
                                 type="button"
                                 onClick={onCallNext}
                                 disabled={callingNext || (counts?.waiting ?? 0) === 0}
-                                className="px-4 py-2.5 rounded-2xl bg-[#005ab5] hover:bg-[#00458e] text-white font-bold text-xs flex items-center gap-2 shadow-sm shadow-blue-500/20 transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                                className="px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl bg-[#005ab5] hover:bg-[#00458e] text-white font-bold text-xs flex items-center gap-1.5 sm:gap-2 shadow-sm shadow-blue-500/20 transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                             >
-                                <UserCheck className="w-4 h-4" />
+                                <UserCheck className="w-4 h-4 shrink-0" />
                                 <span>{callingNext ? 'جارٍ الاستدعاء...' : 'استدعاء التالي'}</span>
                             </button>
                         )}
@@ -393,7 +406,7 @@ export const DoctorDashboardLayout: React.FC<DoctorDashboardLayoutProps> = ({
                 </header>
 
                 {/* Page Content */}
-                <main className="flex-1 px-4 sm:px-8 py-6 max-w-full w-full">
+                <main className="flex-1 px-3 sm:px-6 lg:px-8 py-4 sm:py-6 max-w-full w-full overflow-x-hidden">
                     {children}
                 </main>
             </div>

@@ -76,7 +76,7 @@ export default function AboutPage({ stats }: Props) {
 
     return (
         <div className="min-h-screen bg-[#f8fafc] text-gray-900 font-['Cairo'] flex flex-col justify-between">
-            <Head title="عن طبيبي - منصة الحجز الذكي والتتبع الحي للعيادات" />
+            <Head title="عن نَسَق خفَّاق - تنظيم أذكى وإنجاز أسرع." />
             <TebibyHeader />
 
             <main className="flex-1">
@@ -96,7 +96,7 @@ export default function AboutPage({ stats }: Props) {
                         </h1>
 
                         <p className="text-base sm:text-lg text-gray-600 max-w-2xl mx-auto leading-relaxed mb-10 font-normal">
-                            طبيبي هي منصة وطنية سعودية رائدة مصممة لإنهاء مشقة الانتظار في غرف العيادات، من خلال حجز ذكي، تذاكر إلكترونية، وتتبع مباشر لمسار طابور الفحص لحظة بلحظة.
+                            نَسَق خفَّاق هي منصة رائدة مصممة لإنهاء مشقة الانتظار وتنظيم الحضور، بشعار "تنظيم أذكى وإنجاز أسرع"، من خلال حجز ذكي، تذاكر إلكترونية، وتتبع مباشر لمسار طابور الفحص لحظة بلحظة.
                         </p>
 
                         <div className="flex flex-wrap items-center justify-center gap-4">
@@ -151,7 +151,7 @@ export default function AboutPage({ stats }: Props) {
                 <section className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-20">
                     <div className="text-center max-w-2xl mx-auto mb-14">
                         <h2 className="text-2xl sm:text-3xl font-black text-gray-900 mb-3">
-                            لماذا يفضل المراجعون والأطباء منصة طبيبي؟
+                            لماذا يفضل المراجعون والأطباء منصة نَسَق خفَّاق؟
                         </h2>
                         <p className="text-sm text-gray-500">
                             نظام متكامل يخدم أطراف المنظومة الصحية الثلاثة: المريض، الاستقبال، والطبيب المعالج.

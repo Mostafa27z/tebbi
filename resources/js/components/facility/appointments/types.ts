@@ -32,6 +32,10 @@ export interface FacilityAppointmentRecord {
         ticket_number: number;
         status: string;
     };
+    prescription?: {
+        id: number;
+        prescription_code?: string;
+    };
     confirmation_stages?: ConfirmationStages;
 }
 

@@ -9,13 +9,14 @@ import {
     Calendar,
     FileText,
 } from 'lucide-react';
-import { cn, format12HourTime, formatDurationArabic } from '@/lib/utils';
+import { cn, format12HourTime, formatDurationArabic, formatArabicDateWithDay } from '@/lib/utils';
 import { StatusSelect } from '@/components/common/status-select';
 import { ConfirmationStagesBadge } from '@/components/common/confirmation-stages-badge';
 import { ReceptionAppointment } from './types';
 
 interface ReceptionQueueRowProps {
     appt: ReceptionAppointment;
+    todayDate?: string;
     isLoading: boolean;
     onStatusChange: (appointmentId: number, newStatus: string) => void;
     onConfirmBooking: (appointmentId: number) => void;
@@ -25,6 +26,7 @@ interface ReceptionQueueRowProps {
 
 const ReceptionQueueRow: React.FC<ReceptionQueueRowProps> = React.memo(({
     appt,
+    todayDate,
     isLoading,
     onStatusChange,
     onConfirmBooking,
@@ -33,6 +35,7 @@ const ReceptionQueueRow: React.FC<ReceptionQueueRowProps> = React.memo(({
 }) => {
     const isWaiting = appt.status === 'waiting';
     const isInConsultation = appt.status === 'in_consultation';
+    const dateInfo = formatArabicDateWithDay(appt.appointment_date, todayDate);
 
     return (
         <tr
@@ -54,13 +57,31 @@ const ReceptionQueueRow: React.FC<ReceptionQueueRowProps> = React.memo(({
                         </span>
                     )}
                     <div className="flex flex-col min-w-0">
-                        <span className="font-bold font-mono text-gray-900 text-xs flex items-center gap-1">
-                            <Clock className="w-3 h-3 text-gray-400 shrink-0" />
-                            {format12HourTime(appt.appointment_time)}
-                        </span>
-                        <span className="text-[10px] text-gray-400 font-mono mt-0.5">
-                            {appt.booking_reference}
-                        </span>
+                        {/* Day & Date Badge */}
+                        <div className="flex items-center">
+                            {dateInfo.isToday ? (
+                                <span className="inline-flex items-center gap-1 text-[10.5px] font-bold px-2 py-0.5 rounded-md bg-blue-50 text-[#005ab5] border border-blue-200/80 shadow-2xs">
+                                    <Calendar className="w-3 h-3 text-[#005ab5] shrink-0" />
+                                    <span>اليوم ({dateInfo.dayName || 'اليوم'})</span>
+                                </span>
+                            ) : (
+                                <span className="inline-flex items-center gap-1 text-[10.5px] font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200/80">
+                                    <Calendar className="w-3 h-3 text-slate-500 shrink-0" />
+                                    <span>{dateInfo.dayName ? `${dateInfo.dayName} ${dateInfo.formattedDate}` : dateInfo.formattedDate}</span>
+                                </span>
+                            )}
+                        </div>
+
+                        {/* Time & Reference */}
+                        <div className="flex items-center gap-1.5 mt-1">
+                            <span className="font-bold font-mono text-gray-900 text-xs flex items-center gap-1">
+                                <Clock className="w-3 h-3 text-[#005ab5] shrink-0" />
+                                {format12HourTime(appt.appointment_time)}
+                            </span>
+                            <span className="text-[10px] text-gray-400 font-mono">
+                                • {appt.booking_reference}
+                            </span>
+                        </div>
                     </div>
                 </div>
             </td>
@@ -207,6 +228,7 @@ ReceptionQueueRow.displayName = 'ReceptionQueueRow';
 
 interface ReceptionQueueTableProps {
     appointments: ReceptionAppointment[];
+    todayDate?: string;
     actionLoadingId: number | null;
     onStatusChange: (appointmentId: number, newStatus: string) => void;
     onConfirmBooking: (appointmentId: number) => void;
@@ -216,6 +238,7 @@ interface ReceptionQueueTableProps {
 
 export const ReceptionQueueTable: React.FC<ReceptionQueueTableProps> = React.memo(({
     appointments,
+    todayDate,
     actionLoadingId,
     onStatusChange,
     onConfirmBooking,
@@ -227,7 +250,7 @@ export const ReceptionQueueTable: React.FC<ReceptionQueueTableProps> = React.mem
             <table className="w-full text-right text-xs">
                 <thead className="bg-gray-50/90 text-gray-600 font-bold border-b border-gray-200/80">
                     <tr>
-                        <th className="py-3.5 px-4 font-['Cairo']">التذكرة والوقت</th>
+                        <th className="py-3.5 px-4 font-['Cairo']">التذكرة والتاريخ والوقت</th>
                         <th className="py-3.5 px-4 font-['Cairo']">بيانات المريض</th>
                         <th className="py-3.5 px-4 font-['Cairo']">الطبيب المعالج</th>
                         <th className="py-3.5 px-4 font-['Cairo'] text-center">مسار التأكيد</th>
@@ -242,6 +265,7 @@ export const ReceptionQueueTable: React.FC<ReceptionQueueTableProps> = React.mem
                             <ReceptionQueueRow
                                 key={appt.id}
                                 appt={appt}
+                                todayDate={todayDate}
                                 isLoading={actionLoadingId === appt.id}
                                 onStatusChange={onStatusChange}
                                 onConfirmBooking={onConfirmBooking}

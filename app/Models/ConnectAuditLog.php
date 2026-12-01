@@ -37,7 +37,7 @@ class ConnectAuditLog extends Model
 
     public static function hashIp(string $ip): string
     {
-        $salt = config('connect.audit_salt', 'tebiby-connect-salt-fixed');
+        $salt = config('connect.audit_salt', 'nasaq-connect-salt-fixed');
         return hash('sha256', $ip . $salt);
     }
 }

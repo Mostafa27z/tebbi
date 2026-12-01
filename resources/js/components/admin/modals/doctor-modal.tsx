@@ -203,7 +203,7 @@ export const DoctorModal: React.FC<DoctorModalProps> = React.memo(({
                         label="البريد الإلكتروني"
                         type="email"
                         required
-                        placeholder="doctor@tebiby.com"
+                        placeholder="doctor@nasaq-khaffaq.com"
                         value={newForm.data.email}
                         onChange={(e) => newForm.setData('email', e.target.value)}
                         error={newForm.errors.email}

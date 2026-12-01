@@ -1,7 +1,8 @@
-import React, { FormEventHandler } from 'react';
+import React, { FormEventHandler, useEffect } from 'react';
 import { useForm } from '@inertiajs/react';
-import { User, Mail, Phone, CreditCard, Calendar, Check, ShieldCheck } from 'lucide-react';
+import { User, Mail, CreditCard, Check } from 'lucide-react';
 import { FormInput } from '@/components/common/form-input';
+import { InternationalPhoneInput } from '@/components/common/international-phone-input';
 import { LoadingButton } from '@/components/common/loading-button';
 import { SurfaceCard } from '@/components/common/surface-card';
 
@@ -19,18 +20,34 @@ interface ProfilePersonalFormProps {
     onUpdated?: () => void;
 }
 
+const normalizeDob = (dob?: string | null): string => {
+    if (!dob) return '';
+    return dob.includes('T') ? dob.split('T')[0] : dob.slice(0, 10);
+};
+
 export const ProfilePersonalForm: React.FC<ProfilePersonalFormProps> = React.memo(({
     user,
     onUpdated,
 }) => {
-    const { data, setData, patch, processing, errors, recentlySuccessful } = useForm({
+    const { data, setData, patch, processing, errors } = useForm({
         name: user.name || '',
         email: user.email || '',
         phone: user.phone || '',
         national_id: user.national_id || '',
         gender: user.gender || '',
-        dob: user.dob ? user.dob.split('T')[0] : '',
+        dob: normalizeDob(user.dob),
     });
+
+    useEffect(() => {
+        setData({
+            name: user.name || '',
+            email: user.email || '',
+            phone: user.phone || '',
+            national_id: user.national_id || '',
+            gender: user.gender || '',
+            dob: normalizeDob(user.dob),
+        });
+    }, [user.id, user.name, user.email, user.phone, user.national_id, user.gender, user.dob]);
 
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
@@ -88,16 +105,11 @@ export const ProfilePersonalForm: React.FC<ProfilePersonalFormProps> = React.mem
                     />
 
                     {/* Phone */}
-                    <FormInput
-                        id="phone"
-                        name="phone"
+                    <InternationalPhoneInput
                         label="رقم الجوال / الهاتف"
                         value={data.phone}
-                        onChange={(e) => setData('phone', e.target.value)}
+                        onChange={(fullPhone) => setData('phone', fullPhone)}
                         error={errors.phone}
-                        placeholder="05XXXXXXXX أو 01XXXXXXXXX"
-                        icon={<Phone className="w-4 h-4 text-gray-400" />}
-                        dir="ltr"
                     />
 
                     {/* National ID */}
@@ -145,7 +157,6 @@ export const ProfilePersonalForm: React.FC<ProfilePersonalFormProps> = React.mem
                         value={data.dob}
                         onChange={(e) => setData('dob', e.target.value)}
                         error={errors.dob}
-                        icon={<Calendar className="w-4 h-4 text-gray-400" />}
                     />
                 </div>
 

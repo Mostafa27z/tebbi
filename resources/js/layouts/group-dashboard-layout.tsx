@@ -268,7 +268,7 @@ export const GroupDashboardLayout: React.FC<GroupDashboardLayoutProps> = ({
                                     {user.name || 'مدير المجمع'}
                                 </span>
                                 <span className="text-[10px] text-gray-400 block truncate font-mono">
-                                    {user.email || 'group.admin@tebiby.com'}
+                                    {user.email || 'group.admin@nasaq-khaffaq.com'}
                                 </span>
                             </div>
                         </div>

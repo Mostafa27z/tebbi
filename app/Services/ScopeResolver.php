@@ -46,6 +46,34 @@ class ScopeResolver
     }
 
     /**
+     * Get IDs of facilities the user has administrative management rights over
+     * (Super Admin, Group Admin, or Facility Admin — never Receptionists or Doctors).
+     */
+    public function manageableFacilityIds(User $user): Collection
+    {
+        if ($user->isSuperAdmin()) {
+            return Facility::pluck('id');
+        }
+
+        $groupAdminGroupIds = $user->roleAssignments()
+            ->where('role', 'group_admin')
+            ->where('scope_type', 'group')
+            ->pluck('scope_id');
+
+        $facilitiesFromGroups = Facility::whereIn('group_id', $groupAdminGroupIds)->pluck('id');
+
+        $directFacilityAdminIds = $user->roleAssignments()
+            ->where('role', 'facility_admin')
+            ->where('scope_type', 'facility')
+            ->pluck('scope_id');
+
+        return $facilitiesFromGroups
+            ->concat($directFacilityAdminIds)
+            ->unique()
+            ->values();
+    }
+
+    /**
      * Get IDs of all groups the user has administrative access to.
      */
     public function accessibleGroupIds(User $user): Collection

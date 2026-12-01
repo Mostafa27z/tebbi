@@ -13,6 +13,7 @@ import {
     PanelRightClose,
     PanelRightOpen,
     Hospital,
+    Building2,
     Ticket,
     Activity,
     ShieldCheck,
@@ -20,13 +21,14 @@ import {
     QrCode,
     Settings,
     KeyRound,
-    FileCode2
+    FileCode2,
+    BarChart3
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { LiveSyncIndicator } from '@/components/common/live-sync-indicator';
 import { LiveSyncController, useInertiaLiveSync } from '@/hooks/use-live-sync';
 
-export type FacilityTab = 'queue' | 'doctors' | 'specialties' | 'appointments' | 'receptionists' | 'api-keys' | 'api-docs';
+export type FacilityTab = 'overview' | 'queue' | 'doctors' | 'specialties' | 'appointments' | 'receptionists' | 'api-keys' | 'api-docs';
 
 interface FacilityDashboardLayoutProps {
     children: React.ReactNode;
@@ -34,6 +36,7 @@ interface FacilityDashboardLayoutProps {
     onTabChange?: (tab: FacilityTab) => void;
     facilityName: string;
     branchName?: string;
+    facilityLogo?: string | null;
     counts?: {
         waiting?: number;
         doctors?: number;
@@ -54,6 +57,7 @@ export const FacilityDashboardLayout: React.FC<FacilityDashboardLayoutProps> = (
     onTabChange,
     facilityName,
     branchName,
+    facilityLogo,
     counts,
     onOpenWalkInModal,
     onOpenQrModal,
@@ -63,8 +67,11 @@ export const FacilityDashboardLayout: React.FC<FacilityDashboardLayoutProps> = (
 }) => {
     const { url, props } = usePage();
     const user = (props as any).auth?.user || {};
+    const pageFacility = (props as any).facility;
+    const activeFacilityLogo = facilityLogo ?? pageFacility?.logo_url ?? null;
 
     const resolvedTab: FacilityTab = activeTab || (
+        url.startsWith('/facility/overview') ? 'overview' :
         url.startsWith('/facility/doctors') ? 'doctors' :
         url.startsWith('/facility/specialties') ? 'specialties' :
         url.startsWith('/facility/appointments') ? 'appointments' :
@@ -86,6 +93,15 @@ export const FacilityDashboardLayout: React.FC<FacilityDashboardLayoutProps> = (
     const isFacilityAdmin = user.role === 'admin' || Boolean(user.is_group_admin) || Boolean(user.is_facility_admin);
 
     const navItems = [
+        {
+            id: 'overview' as FacilityTab,
+            href: '/facility/overview',
+            label: 'نظرة عامة والتحليلات',
+            description: 'إحصائيات شاملة ورسوم بيانية',
+            icon: BarChart3,
+            color: 'text-[#005ab5]',
+            bg: 'bg-blue-50',
+        },
         {
             id: 'queue' as FacilityTab,
             href: '/facility/dashboard',
@@ -161,6 +177,7 @@ export const FacilityDashboardLayout: React.FC<FacilityDashboardLayoutProps> = (
             icon: FileCode2,
             color: 'text-cyan-600',
             bg: 'bg-cyan-50',
+            adminOnly: true,
         },
     ];
 
@@ -194,9 +211,17 @@ export const FacilityDashboardLayout: React.FC<FacilityDashboardLayoutProps> = (
                 <div>
                     <div className="min-h-[5.5rem] px-4 py-3.5 flex items-center justify-between border-b border-gray-100">
                         <div className={cn('flex items-center gap-3 min-w-0 flex-1', desktopCollapsed && 'lg:hidden')}>
-                            <div className="w-10 h-10 rounded-2xl bg-emerald-600 flex items-center justify-center text-white shadow-md shadow-emerald-600/20 shrink-0">
-                                <Hospital className="w-5 h-5" />
-                            </div>
+                            {activeFacilityLogo ? (
+                                <img
+                                    src={activeFacilityLogo}
+                                    alt={facilityName}
+                                    className="w-10 h-10 rounded-2xl object-cover bg-white border border-emerald-200 shadow-xs shrink-0"
+                                />
+                            ) : (
+                                <div className="w-10 h-10 rounded-2xl bg-emerald-600 flex items-center justify-center text-white shadow-md shadow-emerald-600/20 shrink-0">
+                                    <Hospital className="w-5 h-5" />
+                                </div>
+                            )}
                             <div className="min-w-0 flex-1">
                                 <span
                                     className="font-black text-[13px] text-gray-900 font-['Cairo'] block leading-snug"
@@ -216,9 +241,17 @@ export const FacilityDashboardLayout: React.FC<FacilityDashboardLayoutProps> = (
                         {/* Collapsed Icon */}
                         {desktopCollapsed && (
                             <div className="hidden lg:flex w-full justify-center">
-                                <div className="w-10 h-10 rounded-2xl bg-emerald-600 flex items-center justify-center text-white shadow-md">
-                                    <Hospital className="w-5 h-5" />
-                                </div>
+                                {activeFacilityLogo ? (
+                                    <img
+                                        src={activeFacilityLogo}
+                                        alt={facilityName}
+                                        className="w-10 h-10 rounded-2xl object-cover bg-white border border-emerald-200 shadow-xs"
+                                    />
+                                ) : (
+                                    <div className="w-10 h-10 rounded-2xl bg-emerald-600 flex items-center justify-center text-white shadow-md">
+                                        <Hospital className="w-5 h-5" />
+                                    </div>
+                                )}
                             </div>
                         )}
 
@@ -313,6 +346,20 @@ export const FacilityDashboardLayout: React.FC<FacilityDashboardLayoutProps> = (
                         </div>
                     </div>
 
+                    {isFacilityAdmin && (
+                        <Link
+                            href="/settings/profile?tab=facility"
+                            className={cn(
+                                'w-full flex items-center gap-2.5 px-3 py-2 rounded-2xl text-xs font-bold text-emerald-800 hover:text-emerald-900 bg-emerald-50 hover:bg-emerald-100/80 border border-emerald-200/70 transition-colors mb-1.5 shadow-2xs',
+                                desktopCollapsed && 'lg:justify-center lg:px-0'
+                            )}
+                            title="إعدادات وشعار المنشأة الطبية"
+                        >
+                            <Building2 className="w-4 h-4 shrink-0 text-emerald-600" />
+                            <span className={cn(desktopCollapsed && 'lg:hidden')}>إعدادات وشعار المنشأة</span>
+                        </Link>
+                    )}
+
                     <Link
                         href="/settings/profile"
                         className={cn(
@@ -348,13 +395,14 @@ export const FacilityDashboardLayout: React.FC<FacilityDashboardLayoutProps> = (
                 )}
             >
                 {/* Top Header Bar */}
-                <header className="h-20 bg-white border-b border-gray-200/80 sticky top-0 z-30 px-4 sm:px-8 flex items-center justify-between">
-                    <div className="flex items-center gap-3">
+                <header className="h-16 sm:h-20 bg-white border-b border-gray-200/80 sticky top-0 z-30 px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 sm:gap-3 min-w-0">
                         {/* Mobile Menu Trigger */}
                         <button
                             type="button"
                             onClick={() => setMobileOpen(true)}
-                            className="lg:hidden p-2 rounded-xl text-gray-500 hover:bg-gray-100 transition-colors"
+                            className="lg:hidden p-2 rounded-xl text-gray-600 hover:bg-gray-100 transition-colors shrink-0"
+                            aria-label="فتح القائمة"
                         >
                             <Menu className="w-5 h-5" />
                         </button>
@@ -363,7 +411,7 @@ export const FacilityDashboardLayout: React.FC<FacilityDashboardLayoutProps> = (
                         <button
                             type="button"
                             onClick={() => setDesktopCollapsed(!desktopCollapsed)}
-                            className="hidden lg:flex p-2 rounded-xl text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer"
+                            className="hidden lg:flex p-2 rounded-xl text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer shrink-0"
                             title={desktopCollapsed ? 'توسيع القائمة' : 'تصغير القائمة'}
                         >
                             {desktopCollapsed ? (
@@ -374,26 +422,26 @@ export const FacilityDashboardLayout: React.FC<FacilityDashboardLayoutProps> = (
                         </button>
 
                         {/* Breadcrumbs / Section Title */}
-                        <div className="flex items-center gap-2 text-xs">
-                            <span className="font-bold text-gray-400 hidden sm:inline">
+                        <div className="flex items-center gap-2 text-xs min-w-0">
+                            <span className="font-bold text-gray-400 hidden sm:inline shrink-0">
                                 {user?.is_receptionist ? 'قسم الاستقبال والانتظار' : 'إدارة المنشأة الطبية'}
                             </span>
-                            <ChevronLeft className="w-3.5 h-3.5 text-gray-300 hidden sm:inline" />
-                            <span className="font-black text-gray-900 text-sm font-['Cairo']">
+                            <ChevronLeft className="w-3.5 h-3.5 text-gray-300 hidden sm:inline shrink-0" />
+                            <span className="font-black text-gray-900 text-xs sm:text-sm font-['Cairo'] truncate">
                                 {currentNav.label}
                             </span>
                         </div>
                     </div>
 
                     {/* Top Actions */}
-                    <div className="flex items-center gap-2.5">
+                    <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
                         <LiveSyncIndicator sync={activeLiveSync} />
 
                         {onOpenQrModal && (
                             <button
                                 type="button"
                                 onClick={onOpenQrModal}
-                                className="px-3.5 py-2.5 rounded-2xl bg-blue-50 hover:bg-blue-100 text-[#005ab5] border border-blue-200/80 font-bold text-xs flex items-center gap-2 transition-all cursor-pointer shadow-2xs"
+                                className="px-2.5 sm:px-3.5 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl bg-blue-50 hover:bg-blue-100 text-[#005ab5] border border-blue-200/80 font-bold text-xs flex items-center gap-2 transition-all cursor-pointer shadow-2xs"
                                 title="عرض وطباعة كود QR الحضور الذكي للمنشأة"
                             >
                                 <QrCode className="w-4 h-4" />
@@ -405,9 +453,9 @@ export const FacilityDashboardLayout: React.FC<FacilityDashboardLayoutProps> = (
                             <button
                                 type="button"
                                 onClick={onOpenWalkInModal}
-                                className="px-4 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-2 shadow-sm shadow-emerald-600/20 transition-all cursor-pointer"
+                                className="px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1.5 sm:gap-2 shadow-sm shadow-emerald-600/20 transition-all cursor-pointer"
                             >
-                                <Ticket className="w-4 h-4" />
+                                <Ticket className="w-4 h-4 shrink-0" />
                                 <span className="hidden sm:inline">قطع تذكرة فورية (Walk-in)</span>
                                 <span className="sm:hidden">تذكرة فورية</span>
                             </button>
@@ -420,13 +468,13 @@ export const FacilityDashboardLayout: React.FC<FacilityDashboardLayoutProps> = (
                             title="فتح بوابة المنصة الرئيسية"
                         >
                             <ExternalLink className="w-4 h-4" />
-                            <span>بوابة طبيبي</span>
+                            <span>بوابة نَسَق خفَّاق</span>
                         </Link>
                     </div>
                 </header>
 
                 {/* Page Body */}
-                <main className="flex-1 px-4 sm:px-8 py-6 max-w-full w-full">
+                <main className="flex-1 px-3 sm:px-6 lg:px-8 py-4 sm:py-6 max-w-full w-full overflow-x-hidden">
                     {children}
                 </main>
             </div>

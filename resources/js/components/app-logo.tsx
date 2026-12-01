@@ -1,14 +1,14 @@
-import AppLogoIcon from './app-logo-icon';
-
 export default function AppLogo() {
     return (
-        <>
-            <div className="bg-sidebar-primary text-sidebar-primary-foreground flex aspect-square size-8 items-center justify-center rounded-md">
-                <AppLogoIcon className="size-5 fill-current text-white dark:text-black" />
-            </div>
-            <div className="ml-1 grid flex-1 text-left text-sm">
-                <span className="mb-0.5 truncate leading-none font-semibold">Laravel Starter Kit</span>
-            </div>
-        </>
+        <div className="flex items-center py-1">
+            <img
+                src="/logo.webp"
+                alt="نَسَق خفَّاق"
+                width={150}
+                height={44}
+                fetchPriority="high"
+                className="h-10 sm:h-11 w-auto max-w-[170px] object-contain drop-shadow-xs"
+            />
+        </div>
     );
 }

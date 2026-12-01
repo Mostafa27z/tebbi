@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import {
     Star,
     Clock,
@@ -10,7 +10,7 @@ import {
     ClipboardList,
 } from 'lucide-react';
 import { formatDurationArabic } from '@/lib/utils';
-import { PRESET_DAYS, type DoctorServiceItem } from './booking/types';
+import { getPresetDays, PRESET_DAYS, type DoctorServiceItem } from './booking/types';
 
 export interface DoctorCardProps {
     doctor: {
@@ -50,13 +50,20 @@ export const DoctorCard: React.FC<DoctorCardProps> = ({
     onBookSlot,
     onBookDirect,
 }) => {
+    const [avatarFailed, setAvatarFailed] = useState(false);
     const services = doctor.active_services || [];
     const hasMultipleServices = services.length > 1;
     const displayMinPrice =
         services.length > 0
             ? Math.min(...services.map((s) => Number(s.price)))
             : Number(doctor.consultation_fee);
-    const todayPreset = PRESET_DAYS[0];
+    const todayPreset = useMemo(() => getPresetDays()[0], []);
+    const doctorInitials = useMemo(() => {
+        const cleaned = doctor.user.name.replace(/^د\.?\s*/u, '').trim();
+        const parts = cleaned.split(/\s+/).filter(Boolean);
+        return parts.length >= 2 ? `${parts[0][0]}${parts[1][0]}` : cleaned.slice(0, 2) || 'ط';
+    }, [doctor.user.name]);
+    const showAvatar = Boolean(doctor.user.avatar) && !avatarFailed;
 
     return (
         <div className="group bg-white rounded-3xl border border-gray-100 shadow-sm hover:shadow-xl hover:border-blue-200 transition-all duration-300 flex flex-col justify-between overflow-hidden text-right">
@@ -76,14 +83,22 @@ export const DoctorCard: React.FC<DoctorCardProps> = ({
 
                 {/* Top Centered Avatar with Verification Badge */}
                 <div className="relative mt-2 mb-3">
-                    <img
-                        src={
-                            doctor.user.avatar ||
-                            'https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=250&h=250&fit=crop&crop=faces'
-                        }
-                        alt={doctor.user.name}
-                        className="w-24 h-24 sm:w-26 sm:h-26 rounded-full object-cover ring-4 ring-white shadow-md mx-auto group-hover:scale-105 transition-transform duration-300"
-                    />
+                    {showAvatar ? (
+                        <img
+                            src={doctor.user.avatar}
+                            alt={doctor.user.name}
+                            width={104}
+                            height={104}
+                            loading="lazy"
+                            decoding="async"
+                            onError={() => setAvatarFailed(true)}
+                            className="w-24 h-24 sm:w-26 sm:h-26 rounded-full object-cover ring-4 ring-white shadow-md mx-auto group-hover:scale-105 transition-transform duration-300 bg-slate-100"
+                        />
+                    ) : (
+                        <div className="w-24 h-24 sm:w-26 sm:h-26 rounded-full bg-gradient-to-br from-blue-50 to-indigo-100 text-[#005ab5] ring-4 ring-white shadow-md mx-auto flex items-center justify-center font-black text-2xl font-['Cairo'] select-none">
+                            {doctorInitials}
+                        </div>
+                    )}
                     <div
                         className="absolute bottom-0 right-1 bg-[#005ab5] text-white rounded-full p-1 shadow-sm ring-2 ring-white"
                         title="طبيب معتمد وموثق"

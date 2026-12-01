@@ -148,7 +148,7 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = React.memo(({
                         <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-3xl bg-gradient-to-tr from-[#005ab5] to-blue-400 flex flex-col items-center justify-center text-white font-black text-2xl font-['Cairo'] shadow-md ring-4 ring-[#005ab5]/15">
                             <span>{getInitials(userName)}</span>
                             <span className="text-[10px] font-semibold text-blue-100 mt-1">
-                                {userRole || 'طبيبي'}
+                                {userRole || 'نَسَق خفَّاق'}
                             </span>
                         </div>
                     )}

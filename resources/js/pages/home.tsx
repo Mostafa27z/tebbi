@@ -3,7 +3,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import TebibyHeader from '@/components/tebiby/header';
 import TebibyFooter from '@/components/tebiby/footer';
 import BookingModal from '@/components/tebiby/booking-modal';
-import { PRESET_DAYS, type DoctorServiceItem } from '@/components/tebiby/booking/types';
+import { getPresetDays, PRESET_DAYS, type DoctorServiceItem } from '@/components/tebiby/booking/types';
 import { DoctorCard } from '@/components/tebiby/doctor-card';
 import { CustomSelect } from '@/components/common/custom-select';
 import { LoadingButton } from '@/components/common/loading-button';
@@ -106,10 +106,11 @@ export default function Home({ specialties, clinics, doctors, filters, stats }: 
         serviceId?: number
     ) => {
         setSelectedDoctor(doctor);
+        const currentToday = getPresetDays()[0];
         setSelectedSlot(
             slot || {
-                iso: PRESET_DAYS[0].iso,
-                date: PRESET_DAYS[0].fullFormatted,
+                iso: currentToday.iso,
+                date: currentToday.fullFormatted,
                 time: '05:30 م',
             }
         );
@@ -131,7 +132,7 @@ export default function Home({ specialties, clinics, doctors, filters, stats }: 
 
     return (
         <div className="min-h-screen bg-[#f8fafc] flex flex-col font-['Tajawal']" dir="rtl">
-            <Head title="طبيبي - احجز موعدك الطبي وتتبع دورك لحظياً" />
+            <Head title="نَسَق خفَّاق - تنظيم أذكى وإنجاز أسرع." />
 
             <TebibyHeader />
 

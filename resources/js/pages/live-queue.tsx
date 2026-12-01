@@ -4,7 +4,7 @@ import toast from 'react-hot-toast';
 import { notify } from '@/components/common/toast';
 import { LiveSyncIndicator } from '@/components/common/live-sync-indicator';
 import { usePollingLiveSync } from '@/hooks/use-live-sync';
-import { Volume2, Clock, BellRing, X } from 'lucide-react';
+import { Volume2, Clock, BellRing, X, MapPin, Compass, Building2, Phone } from 'lucide-react';
 import TebibyHeader from '@/components/tebiby/header';
 import TebibyFooter from '@/components/tebiby/footer';
 import { playCallChime } from '@/lib/chime';
@@ -239,6 +239,7 @@ export default function LiveQueue({ appointment, queueData: initialQueueData, cl
                 appointmentStatus: data.appointmentStatus || prev.appointmentStatus,
                 isYourTurn: Boolean(data.isYourTurn || data.isCalled),
                 isCalled: Boolean(data.isCalled),
+                isCompleted: Boolean(data.isCompleted || data.appointmentStatus === 'completed'),
                 delayMinutes: newDelayMinutes,
                 delayReason: data.delayReason,
                 scheduledTime: data.scheduledTime || prev.scheduledTime,
@@ -253,18 +254,79 @@ export default function LiveQueue({ appointment, queueData: initialQueueData, cl
         }
     }, [appointment.booking_reference, displayDocName]);
 
-    const liveSync = usePollingLiveSync(fetchLatestStatus, {
-        intervalMs: 3000,
-    });
-
     const currentApptStatus = queueData.appointmentStatus || appointment.status;
-    const isYourTurn = Boolean(queueData.isCalled || queueData.isYourTurn || currentApptStatus === 'in_consultation');
-    const isStage3Done = currentApptStatus === 'completed';
+    const isStage3Done = currentApptStatus === 'completed' || Boolean(queueData.isCompleted) || queueData.queueStatus === 'completed';
+    const isNoShow = currentApptStatus === 'no_show' || Boolean(queueData.isNoShow) || queueData.queueStatus === 'no_show';
+    const isCancelled = currentApptStatus === 'cancelled' || Boolean(queueData.isCancelled) || queueData.queueStatus === 'cancelled';
+    const isPast = Boolean(queueData.isPast);
+    const isTerminal = isStage3Done || isNoShow || isCancelled || (isPast && !isStage3Done);
+
+    const isYourTurn = !isTerminal && Boolean(queueData.isCalled || queueData.isYourTurn || currentApptStatus === 'in_consultation');
     const isStage2Done = ['waiting', 'in_consultation', 'completed'].includes(currentApptStatus) || isStage3Done;
     const isStage1Done = currentApptStatus !== 'booked' || isStage2Done;
 
-    const timelineSteps = useMemo(
-        () => [
+    const liveSync = usePollingLiveSync(fetchLatestStatus, {
+        intervalMs: 3000,
+        enabled: !isTerminal,
+    });
+
+    const timelineSteps = useMemo(() => {
+        if (isNoShow || (isPast && !isStage3Done)) {
+            return [
+                {
+                    title: 'تأكيد الحجز',
+                    status: 'done',
+                    desc: 'تم اعتماد الحجز المسبق بالمنشأة',
+                },
+                {
+                    title: 'تسجيل الحضور',
+                    status: 'done',
+                    desc: 'لم يتم تسجيل الحضور بالعيادة في الموعد المحدد',
+                },
+                {
+                    title: 'وقت الكشف',
+                    status: 'done',
+                    desc: 'انتهى وقت الموعد المحدد (موعد سابق)',
+                },
+                {
+                    title: 'حالة السجل',
+                    status: 'done',
+                    desc: 'تم حفظ الموعد في سجلك الطبي كـ (لم يحضر)',
+                },
+                {
+                    title: 'الخطوة التالية',
+                    status: 'active',
+                    desc: 'يمكنك حجز موعد جديد في أي وقت يناسبك',
+                },
+            ];
+        }
+
+        if (isCancelled) {
+            return [
+                {
+                    title: 'حجز الموعد',
+                    status: 'done',
+                    desc: 'تم تسجيل الحجز المبدئي',
+                },
+                {
+                    title: 'حالة الحجز',
+                    status: 'done',
+                    desc: 'تم إلغاء الموعد بناءً على طلب المنشأة أو المريض',
+                },
+                {
+                    title: 'الرسوم والسداد',
+                    status: 'done',
+                    desc: 'تمت معالجة أي رسوم مرتبطة بالحجز الملغي',
+                },
+                {
+                    title: 'الخطوة التالية',
+                    status: 'active',
+                    desc: 'يمكنك اختيار طبيب آخر وحجز موعد بديل',
+                },
+            ];
+        }
+
+        return [
             {
                 title: 'تأكيد الحجز (الإدارة)',
                 status: isStage1Done ? 'done' : 'active',
@@ -310,17 +372,19 @@ export default function LiveQueue({ appointment, queueData: initialQueueData, cl
                 status: isStage3Done ? 'done' : 'upcoming',
                 desc: isStage3Done ? 'تم إصدار الروشتة الرقمية بنجاح' : 'تُصدر فور إنهاء الطبيب للكشف',
             },
-        ],
-        [
-            isStage1Done,
-            isStage2Done,
-            isStage3Done,
-            isYourTurn,
-            currentApptStatus,
-            displayDocName,
-            queueData.patientsAhead,
-        ]
-    );
+        ];
+    }, [
+        isStage1Done,
+        isStage2Done,
+        isStage3Done,
+        isYourTurn,
+        isNoShow,
+        isCancelled,
+        isPast,
+        currentApptStatus,
+        displayDocName,
+        queueData.patientsAhead,
+    ]);
 
     const handleOpenCheckin = useCallback(() => setCheckinModalOpen(true), []);
     const handleCloseCheckin = useCallback(() => setCheckinModalOpen(false), []);
@@ -341,7 +405,7 @@ export default function LiveQueue({ appointment, queueData: initialQueueData, cl
                 />
 
                 {/* 2. Real-Time Alert Popup Banner (When Doctor Calls or Extends Time) */}
-                {liveAlertBanner && (
+                {!isTerminal && liveAlertBanner && (
                     <div
                         className={`p-5 rounded-3xl bg-white shadow-md border border-slate-200/80 border-r-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 animate-in fade-in slide-in-from-top-2 ${
                             liveAlertBanner.type === 'call' ? 'border-r-emerald-500' : 'border-r-amber-500'
@@ -425,18 +489,86 @@ export default function LiveQueue({ appointment, queueData: initialQueueData, cl
                             isYourTurn={isYourTurn}
                             isStage2Done={isStage2Done}
                             onOpenCheckin={handleOpenCheckin}
+                            isPast={isPast}
+                            isNoShow={isNoShow}
+                            isCompleted={isStage3Done}
+                            isCancelled={isCancelled}
+                            appointmentDate={queueData.appointmentDate || appointment.appointment_date}
                         />
                     </div>
 
                     <div className="lg:col-span-7">
-                        <QueueRouteMapCard
-                            clinicLocation={clinicLocation}
-                            userLocation={userLocation}
-                            distanceInfo={distanceInfo}
-                            locating={locating}
-                            onRefreshGps={handleRefreshGps}
-                            googleMapsNavUrl={googleMapsNavUrl}
-                        />
+                        {isTerminal ? (
+                            <div className="bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/80 shadow-sm flex flex-col justify-between space-y-5 h-full font-['Tajawal']" dir="rtl">
+                                <div className="space-y-4">
+                                    <div className="flex items-center justify-between">
+                                        <div className="flex items-center gap-2.5">
+                                            <Building2 className="w-5 h-5 text-[#005ab5]" />
+                                            <h3 className="font-black text-slate-900 text-base font-['Cairo']">
+                                                بيانات العيادة والمنشأة الطبية
+                                            </h3>
+                                        </div>
+                                        <span className="text-xs px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 font-bold">
+                                            معلومات الموعد
+                                        </span>
+                                    </div>
+
+                                    <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3 text-xs">
+                                        <div className="flex items-start gap-2">
+                                            <MapPin className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />
+                                            <div>
+                                                <span className="font-bold text-slate-900 block">{clinicLocation.name}</span>
+                                                <span className="text-slate-500">{clinicLocation.address || clinicLocation.district || clinicLocation.city}</span>
+                                            </div>
+                                        </div>
+                                        {clinicLocation.phone && (
+                                            <div className="flex items-center gap-2 pt-2 border-t border-slate-200/60">
+                                                <Phone className="w-4 h-4 text-slate-500 shrink-0" />
+                                                <span className="font-mono font-bold text-slate-700 dir-ltr">{clinicLocation.phone}</span>
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    <div className="p-4 rounded-2xl bg-blue-50/70 border border-blue-200/70 space-y-2">
+                                        <h4 className="font-black font-['Cairo'] text-sm text-[#005ab5]">
+                                            {isNoShow
+                                                ? 'تنبيه بشأن المواعيد غير المحضورة'
+                                                : isStage3Done
+                                                  ? 'معلومات الكشف الطبي المكتمل'
+                                                  : 'معلومات الحجز'}
+                                        </h4>
+                                        <p className="text-xs text-slate-600 leading-relaxed">
+                                            {isNoShow
+                                                ? 'تم حفظ هذا الموعد في سجلك الطبي برقم الحجز الموضح أعلاه. لضمان تلقي الرعاية الصحية المناسبة، يمكنك حجز موعد جديد في أقرب وقت متاح.'
+                                                : isStage3Done
+                                                  ? 'تم توثيق كافة تفاصيل الزيارة الطبية وإصدار الروشتة في سجلك الصحي الإلكتروني.'
+                                                  : 'تم تحديث حالة الموعد ويمكنك الاطلاع على كافة التفاصيل في حسابك.'}
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <div className="pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
+                                    <a
+                                        href={googleMapsNavUrl}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="flex-1 py-3 px-4 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs flex items-center justify-center gap-2 transition-colors"
+                                    >
+                                        <Compass className="w-4 h-4 text-slate-500" />
+                                        <span>عرض موقع المنشأة على الخريطة (Google Maps)</span>
+                                    </a>
+                                </div>
+                            </div>
+                        ) : (
+                            <QueueRouteMapCard
+                                clinicLocation={clinicLocation}
+                                userLocation={userLocation}
+                                distanceInfo={distanceInfo}
+                                locating={locating}
+                                onRefreshGps={handleRefreshGps}
+                                googleMapsNavUrl={googleMapsNavUrl}
+                            />
+                        )}
                     </div>
                 </div>
 

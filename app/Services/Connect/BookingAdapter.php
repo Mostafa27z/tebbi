@@ -41,10 +41,24 @@ class BookingAdapter
     public function normalizePhone(string $phone): string
     {
         $phone = preg_replace('/[^\d+]/', '', $phone);
+
+        // Sanitize accidental duplicate country codes (e.g. +20201... or +966966...)
+        if (str_starts_with($phone, '+20201')) {
+            $phone = '+20' . substr($phone, 5);
+        } elseif (str_starts_with($phone, '20201')) {
+            $phone = '+20' . substr($phone, 5);
+        } elseif (str_starts_with($phone, '+966966')) {
+            $phone = '+966' . substr($phone, 7);
+        } elseif (str_starts_with($phone, '966966')) {
+            $phone = '+966' . substr($phone, 6);
+        }
+
         if (str_starts_with($phone, '05')) {
             $phone = '+966' . substr($phone, 1);
         } elseif (str_starts_with($phone, '5') && strlen($phone) === 9) {
             $phone = '+966' . $phone;
+        } elseif (str_starts_with($phone, '01') && strlen($phone) === 11) {
+            $phone = '+20' . substr($phone, 1);
         } elseif (! str_starts_with($phone, '+')) {
             $phone = '+' . $phone;
         }
@@ -67,7 +81,7 @@ class BookingAdapter
 
             if (! $doctor) {
                 abort(response()->json([
-                    'type' => 'https://connect.tebiby.com/errors/err-resource-not-found',
+                    'type' => 'https://connect.nasaq-khaffaq.com/errors/err-resource-not-found',
                     'title' => 'Resource Not Found',
                     'status' => 404,
                     'detail' => 'Doctor not found or not active at the specified facility.',
@@ -89,7 +103,7 @@ class BookingAdapter
 
             if (! $service) {
                 abort(response()->json([
-                    'type' => 'https://connect.tebiby.com/errors/err-service-mismatch',
+                    'type' => 'https://connect.nasaq-khaffaq.com/errors/err-service-mismatch',
                     'title' => 'Service Mismatch',
                     'status' => 422,
                     'detail' => 'Selected service does not belong to the doctor or is inactive.',
@@ -98,14 +112,14 @@ class BookingAdapter
             }
 
             $basePrice = (float) $service->price;
-            $vatAmount = round($basePrice * 0.15, 2);
-            $totalPrice = round($basePrice + $vatAmount, 2);
+            $vatAmount = 0.00;
+            $totalPrice = round($basePrice, 2);
 
             if (isset($payload['expected_fee'])) {
                 $expected = (float) $payload['expected_fee'];
                 if (abs($expected - $totalPrice) > 0.01) {
                     abort(response()->json([
-                        'type' => 'https://connect.tebiby.com/errors/err-price-mismatch',
+                        'type' => 'https://connect.nasaq-khaffaq.com/errors/err-price-mismatch',
                         'title' => 'Price Mismatch',
                         'status' => 422,
                         'detail' => "Expected fee [{$expected}] does not match current total fee [{$totalPrice}].",
@@ -124,7 +138,7 @@ class BookingAdapter
 
             if ($slotDateTime->isPast()) {
                 abort(response()->json([
-                    'type' => 'https://connect.tebiby.com/errors/err-slot-outside-schedule',
+                    'type' => 'https://connect.nasaq-khaffaq.com/errors/err-slot-outside-schedule',
                     'title' => 'Slot In Past',
                     'status' => 422,
                     'detail' => 'Cannot book an appointment slot in the past.',
@@ -141,7 +155,7 @@ class BookingAdapter
 
             if (! $schedule) {
                 abort(response()->json([
-                    'type' => 'https://connect.tebiby.com/errors/err-slot-outside-schedule',
+                    'type' => 'https://connect.nasaq-khaffaq.com/errors/err-slot-outside-schedule',
                     'title' => 'Slot Outside Schedule',
                     'status' => 422,
                     'detail' => 'Doctor has no active schedule on selected day.',
@@ -155,7 +169,7 @@ class BookingAdapter
 
             if ($slotStartMin < $schedStartMin || ($slotStartMin + $duration) > $schedEndMin) {
                 abort(response()->json([
-                    'type' => 'https://connect.tebiby.com/errors/err-slot-outside-schedule',
+                    'type' => 'https://connect.nasaq-khaffaq.com/errors/err-slot-outside-schedule',
                     'title' => 'Slot Outside Schedule',
                     'status' => 422,
                     'detail' => 'Requested slot falls outside doctor working hours.',
@@ -172,7 +186,7 @@ class BookingAdapter
 
                 if (! $intent || $intent->isExpired() || $intent->isConsumed()) {
                     abort(response()->json([
-                        'type' => 'https://connect.tebiby.com/errors/err-intent-expired-or-used',
+                        'type' => 'https://connect.nasaq-khaffaq.com/errors/err-intent-expired-or-used',
                         'title' => 'Booking Intent Expired or Used',
                         'status' => 410,
                         'detail' => 'The provided booking intent token is either expired or already consumed.',
@@ -198,7 +212,7 @@ class BookingAdapter
             // Short-term burst limiter (3 attempts / minute / phone)
             if (RateLimiter::tooManyAttempts("phone_flood:{$normalizedPhone}", 3)) {
                 abort(response()->json([
-                    'type' => 'https://connect.tebiby.com/errors/err-rate-limit-exceeded',
+                    'type' => 'https://connect.nasaq-khaffaq.com/errors/err-rate-limit-exceeded',
                     'title' => 'Rate Limit Exceeded',
                     'status' => 429,
                     'detail' => 'Too many booking attempts for this phone number. Please wait a minute before retrying.',
@@ -217,7 +231,7 @@ class BookingAdapter
 
             if ($dailyActiveCount >= 5) {
                 abort(response()->json([
-                    'type' => 'https://connect.tebiby.com/errors/err-daily-phone-limit',
+                    'type' => 'https://connect.nasaq-khaffaq.com/errors/err-daily-phone-limit',
                     'title' => 'Daily Booking Limit Exceeded',
                     'status' => 422,
                     'detail' => 'Patient phone number has reached the maximum limit of 5 active bookings for this date.',
@@ -233,7 +247,7 @@ class BookingAdapter
 
                 if ($existingPatientLink && $existingPatientLink->patient_phone_snapshot !== $normalizedPhone) {
                     abort(response()->json([
-                        'type' => 'https://connect.tebiby.com/errors/err-patient-identity-conflict',
+                        'type' => 'https://connect.nasaq-khaffaq.com/errors/err-patient-identity-conflict',
                         'title' => 'Patient Identity Conflict',
                         'status' => 409,
                         'detail' => 'The external_patient_id is already registered with different patient phone details.',
@@ -250,7 +264,7 @@ class BookingAdapter
 
                 if ($dupExtAppt) {
                     abort(response()->json([
-                        'type' => 'https://connect.tebiby.com/errors/err-invalid-state',
+                        'type' => 'https://connect.nasaq-khaffaq.com/errors/err-invalid-state',
                         'title' => 'Duplicate External Appointment ID',
                         'status' => 409,
                         'detail' => 'An appointment with this external_appointment_id has already been created.',
@@ -278,7 +292,7 @@ class BookingAdapter
             if (! $patientUser) {
                 $identityKey = $nationalId ? "nid:{$nationalId}" : ($credential->id . ':' . ($externalPatientId ?? $normalizedPhone));
                 $emailHash = substr(hash('sha256', $identityKey), 0, 32);
-                $assignedEmail = $patientEmail ?? "connect-patient-{$emailHash}@connect-patient.tebiby.internal";
+                $assignedEmail = $patientEmail ?? "connect-patient-{$emailHash}@connect-patient.nasaq-khaffaq.internal";
 
                 $patientUser = User::create([
                     'name' => $patientName,
@@ -332,7 +346,7 @@ class BookingAdapter
 
             if ($peakBooked >= $totalCapacity) {
                 abort(response()->json([
-                    'type' => 'https://connect.tebiby.com/errors/err-slot-not-available',
+                    'type' => 'https://connect.nasaq-khaffaq.com/errors/err-slot-not-available',
                     'title' => 'Slot Full',
                     'status' => 422,
                     'detail' => 'The selected appointment slot has reached maximum capacity and waitlist limits.',
@@ -350,11 +364,11 @@ class BookingAdapter
                 ->where('is_active', true)
                 ->first();
 
-            // Generate CSPRNG booking reference: TB-XX####
-            $bookingRef = 'TB-' . strtoupper(Str::random(2)) . random_int(1000, 9999);
+            // Generate CSPRNG high-entropy booking reference: TB-XXXX######
+            $bookingRef = 'TB-' . strtoupper(Str::random(4)) . random_int(100000, 999999);
 
             $paymentMethod = $payload['payment_method'] ?? 'cash';
-            $paymentStatus = $paymentMethod === 'online' ? 'paid' : 'pending';
+            $paymentStatus = 'pending';
 
             $appointment = Appointment::create([
                 'booking_reference' => $bookingRef,
@@ -395,6 +409,7 @@ class BookingAdapter
             // Dispatch WhatsApp notification (Template 2 if auto-confirmed, Template 1 if waitlist)
             if ($appointment->notify_whatsapp) {
                 try {
+                    $appointment->load(['queueTicket', 'patient', 'doctor.user', 'facility']);
                     $gupshup = app(\App\Services\GupshupWhatsAppService::class);
                     if ($isAutoConfirmed) {
                         $gupshup->notifyBookingConfirmed($appointment);
@@ -483,7 +498,7 @@ class BookingAdapter
 
             if (! $appointment) {
                 abort(response()->json([
-                    'type' => 'https://connect.tebiby.com/errors/err-resource-not-found',
+                    'type' => 'https://connect.nasaq-khaffaq.com/errors/err-resource-not-found',
                     'title' => 'Resource Not Found',
                     'status' => 404,
                     'detail' => 'Appointment not found or does not belong to the permitted facility.',
@@ -498,7 +513,7 @@ class BookingAdapter
 
             if (! $link) {
                 abort(response()->json([
-                    'type' => 'https://connect.tebiby.com/errors/err-resource-not-found',
+                    'type' => 'https://connect.nasaq-khaffaq.com/errors/err-resource-not-found',
                     'title' => 'Resource Not Found',
                     'status' => 404,
                     'detail' => 'Appointment was not booked through this credential.',
@@ -521,7 +536,7 @@ class BookingAdapter
             // 2. If in consultation or completed, cancellation is strictly forbidden
             if (in_array($appointment->status, ['in_consultation', 'completed'])) {
                 abort(response()->json([
-                    'type' => 'https://connect.tebiby.com/errors/err-invalid-state',
+                    'type' => 'https://connect.nasaq-khaffaq.com/errors/err-invalid-state',
                     'title' => 'Invalid State',
                     'status' => 409,
                     'detail' => "Cannot cancel appointment in [{$appointment->status}] state.",

@@ -245,14 +245,14 @@ class CatalogController extends Controller
 
         $data = $services->map(function (DoctorService $service) {
             $price = (float) $service->price;
-            $vatAmount = round($price * 0.15, 2);
-            $totalFee = round($price + $vatAmount, 2);
+            $vatAmount = 0.00;
+            $totalFee = round($price, 2);
 
             return [
                 'id' => $service->id,
                 'name_ar' => $service->name,
                 'base_fee' => round($price, 2),
-                'vat_rate' => 0.15,
+                'vat_rate' => 0,
                 'vat_amount' => $vatAmount,
                 'total_fee' => $totalFee,
             ];

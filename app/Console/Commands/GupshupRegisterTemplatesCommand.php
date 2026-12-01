@@ -9,11 +9,11 @@ class GupshupRegisterTemplatesCommand extends Command
 {
     protected $signature = 'gupshup:register-templates';
 
-    protected $description = 'Register all 8 Tebiby WhatsApp notification templates on Gupshup & Meta';
+    protected $description = 'Register all 8 Nasaq Khaffaq WhatsApp notification templates on Gupshup & Meta';
 
     public function handle(GupshupWhatsAppService $gupshup): int
     {
-        $this->info('Submitting Tebiby WhatsApp Templates to Gupshup / Meta...');
+        $this->info('Submitting Nasaq Khaffaq WhatsApp Templates to Gupshup / Meta...');
 
         $results = $gupshup->registerAllTemplates();
 

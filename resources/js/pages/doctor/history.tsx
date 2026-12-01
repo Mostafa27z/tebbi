@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { Head } from '@inertiajs/react';
 import { DoctorDashboardLayout } from '@/layouts/doctor-dashboard-layout';
 import { MetricCard } from '@/components/common/metric-card';
+import { Pagination, usePagination } from '@/components/common';
 import { formatArabicDate, format12HourTime } from '@/lib/utils';
 import { 
     FileText, 
@@ -13,7 +14,8 @@ import {
     ShieldCheck, 
     Stethoscope, 
     Eye,
-    AlertCircle
+    AlertCircle,
+    Printer
 } from 'lucide-react';
 
 interface DoctorHistoryProps {
@@ -79,6 +81,18 @@ export default function DoctorHistory({
             );
         });
     }, [historyAppointments, searchQuery]);
+
+    const {
+        paginatedItems: paginatedHistory,
+        currentPage,
+        setCurrentPage,
+        pageSize,
+        setPageSize,
+        totalItems,
+    } = usePagination(filtered, {
+        initialPageSize: 10,
+        resetDependencies: [searchQuery],
+    });
 
     const rxCount = useMemo(() => {
         return historyAppointments.filter((a) => a.prescription).length;
@@ -177,8 +191,8 @@ export default function DoctorHistory({
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-gray-100">
-                                {filtered.length > 0 ? (
-                                    filtered.map((appt) => (
+                                {paginatedHistory.length > 0 ? (
+                                    paginatedHistory.map((appt) => (
                                         <tr key={appt.id} className="hover:bg-blue-50/20 transition-colors">
                                             <td className="py-3.5 px-4 font-mono font-bold text-[#005ab5]">
                                                 {appt.queueTicket?.ticket_number ? (
@@ -230,14 +244,28 @@ export default function DoctorHistory({
                                                 )}
                                             </td>
                                             <td className="py-3.5 px-4 text-center">
-                                                <button
-                                                    type="button"
-                                                    onClick={() => setSelectedConsultation(appt)}
-                                                    className="px-3 py-1.5 rounded-xl bg-gray-100 hover:bg-[#005ab5] hover:text-white text-gray-700 font-bold text-xs inline-flex items-center gap-1.5 transition-all cursor-pointer shadow-xs"
-                                                >
-                                                    <Eye className="w-3.5 h-3.5" />
-                                                    <span>عرض التفاصيل</span>
-                                                </button>
+                                                <div className="flex items-center justify-center gap-1.5">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setSelectedConsultation(appt)}
+                                                        className="px-2.5 py-1.5 rounded-xl bg-gray-100 hover:bg-[#005ab5] hover:text-white text-gray-700 font-bold text-xs inline-flex items-center gap-1 transition-all cursor-pointer shadow-xs"
+                                                    >
+                                                        <Eye className="w-3.5 h-3.5" />
+                                                        <span>التفاصيل</span>
+                                                    </button>
+                                                    {appt.prescription && (
+                                                        <a
+                                                            href={`/prescriptions/${appt.prescription.id}/pdf`}
+                                                            target="_blank"
+                                                            rel="noopener noreferrer"
+                                                            className="px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-600 hover:text-white text-emerald-800 border border-emerald-200 font-bold text-xs inline-flex items-center gap-1 transition-all cursor-pointer shadow-xs"
+                                                            title="طباعة وتحميل روشتة المستشفى المعتمدة PDF"
+                                                        >
+                                                            <Printer className="w-3.5 h-3.5" />
+                                                            <span>PDF</span>
+                                                        </a>
+                                                    )}
+                                                </div>
                                             </td>
                                         </tr>
                                     ))
@@ -252,6 +280,19 @@ export default function DoctorHistory({
                             </tbody>
                         </table>
                     </div>
+
+                    {filtered.length > 0 && (
+                        <div className="p-4 border-t border-gray-100">
+                            <Pagination
+                                currentPage={currentPage}
+                                totalItems={totalItems}
+                                pageSize={pageSize}
+                                onPageChange={setCurrentPage}
+                                onPageSizeChange={setPageSize}
+                                pageSizeOptions={[10, 25, 50]}
+                            />
+                        </div>
+                    )}
                 </div>
             </div>
 
@@ -326,7 +367,19 @@ export default function DoctorHistory({
                             )}
                         </div>
 
-                        <div className="mt-6 flex justify-end">
+                        <div className="mt-6 flex items-center justify-between gap-3 border-t border-gray-100 pt-4">
+                            {selectedConsultation.prescription ? (
+                                <a
+                                    href={`/prescriptions/${selectedConsultation.prescription.id}/pdf`}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs inline-flex items-center gap-2 cursor-pointer shadow-md shadow-emerald-600/20 transition-all hover:scale-[1.01]"
+                                >
+                                    <Printer className="w-4 h-4" />
+                                    <span>طباعة الروشتة المعتمدة (PDF)</span>
+                                </a>
+                            ) : <div />}
+
                             <button
                                 type="button"
                                 onClick={() => setSelectedConsultation(null)}

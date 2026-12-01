@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { useForm } from '@inertiajs/react';
-import { Modal, FormInput, CustomSelect, ModalFooter } from '@/components/common';
+import { Modal, FormInput, CustomSelect, ModalFooter, InternationalPhoneInput } from '@/components/common';
 import { ReceptionDoctor } from './types';
 
 interface WalkInTicketModalProps {
@@ -75,14 +75,11 @@ export const WalkInTicketModal: React.FC<WalkInTicketModalProps> = React.memo(({
                     error={walkInForm.errors.patient_name}
                 />
 
-                <FormInput
+                <InternationalPhoneInput
                     label="رقم الجوال"
-                    type="tel"
                     required
                     value={walkInForm.data.patient_phone}
-                    onChange={(e) => walkInForm.setData('patient_phone', e.target.value)}
-                    placeholder="05XXXXXXXX"
-                    className="font-mono"
+                    onChange={(fullPhone) => walkInForm.setData('patient_phone', fullPhone)}
                     error={walkInForm.errors.patient_phone}
                 />
 

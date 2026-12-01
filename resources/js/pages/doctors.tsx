@@ -3,10 +3,11 @@ import { Head, router } from '@inertiajs/react';
 import TebibyHeader from '@/components/tebiby/header';
 import TebibyFooter from '@/components/tebiby/footer';
 import BookingModal from '@/components/tebiby/booking-modal';
-import { PRESET_DAYS, type DoctorServiceItem } from '@/components/tebiby/booking/types';
+import { getPresetDays, PRESET_DAYS, type DoctorServiceItem } from '@/components/tebiby/booking/types';
 import { DoctorCard } from '@/components/tebiby/doctor-card';
 import { CustomSelect } from '@/components/common/custom-select';
 import { LoadingButton } from '@/components/common/loading-button';
+import { Pagination, usePagination } from '@/components/common';
 import { 
     Search, 
     ShieldCheck, 
@@ -79,6 +80,18 @@ export default function DoctorsPage({
     const [insuranceOnly, setInsuranceOnly] = useState(filters.insurance_only || false);
     const [searching, setSearching] = useState(false);
 
+    const {
+        paginatedItems: paginatedDoctors,
+        currentPage,
+        setCurrentPage,
+        pageSize,
+        setPageSize,
+        totalItems,
+    } = usePagination(doctors, {
+        initialPageSize: 9,
+        resetDependencies: [doctors],
+    });
+
     const handleSearch = (e: React.FormEvent) => {
         e.preventDefault();
         setSearching(true);
@@ -99,10 +112,11 @@ export default function DoctorsPage({
         serviceId?: number
     ) => {
         setSelectedDoctor(doctor);
+        const currentToday = getPresetDays()[0];
         setSelectedSlot(
             slot || {
-                iso: PRESET_DAYS[0].iso,
-                date: PRESET_DAYS[0].fullFormatted,
+                iso: currentToday.iso,
+                date: currentToday.fullFormatted,
                 time: '05:30 م',
             }
         );
@@ -122,7 +136,7 @@ export default function DoctorsPage({
 
     return (
         <div className="min-h-screen bg-[#f8fafc] flex flex-col font-['Tajawal']" dir="rtl">
-            <Head title="طبيبي - نخبة الأطباء والاستشاريين المتاحين" />
+            <Head title="نَسَق خفَّاق - نخبة الأطباء والاستشاريين المتاحين" />
             <TebibyHeader />
 
             <main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 w-full">
@@ -207,16 +221,42 @@ export default function DoctorsPage({
                 </form>
 
                 {/* Doctors Cards Grid */}
-                {doctors.length > 0 ? (
+                {searching ? (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                        {doctors.map((doctor) => (
-                            <DoctorCard
-                                key={doctor.id}
-                                doctor={doctor as any}
-                                onBookSlot={(doc, slot) => handleOpenBooking(doc, slot)}
-                                onBookDirect={(doc, serviceId) => handleOpenBooking(doc, undefined, serviceId)}
-                            />
+                        {[1, 2, 3, 4, 5, 6].map((i) => (
+                            <div key={i} className="bg-white rounded-3xl p-6 border border-gray-100 shadow-xs animate-pulse flex flex-col items-center">
+                                <div className="w-24 h-24 rounded-full bg-slate-200 mb-4" />
+                                <div className="h-5 w-36 bg-slate-200 rounded-md mb-2" />
+                                <div className="h-3 w-48 bg-slate-100 rounded-md mb-4" />
+                                <div className="w-full h-12 bg-slate-100 rounded-2xl mb-4" />
+                                <div className="w-full flex gap-2">
+                                    <div className="h-10 flex-1 bg-slate-200 rounded-xl" />
+                                    <div className="h-10 flex-1 bg-slate-200 rounded-xl" />
+                                </div>
+                            </div>
                         ))}
+                    </div>
+                ) : doctors.length > 0 ? (
+                    <div className="space-y-6">
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                            {paginatedDoctors.map((doctor) => (
+                                <DoctorCard
+                                    key={doctor.id}
+                                    doctor={doctor as any}
+                                    onBookSlot={(doc, slot) => handleOpenBooking(doc, slot)}
+                                    onBookDirect={(doc, serviceId) => handleOpenBooking(doc, undefined, serviceId)}
+                                />
+                            ))}
+                        </div>
+
+                        <Pagination
+                            currentPage={currentPage}
+                            totalItems={totalItems}
+                            pageSize={pageSize}
+                            onPageChange={setCurrentPage}
+                            onPageSizeChange={setPageSize}
+                            pageSizeOptions={[9, 18, 27]}
+                        />
                     </div>
                 ) : (
                     <div className="bg-white rounded-3xl p-12 text-center border border-gray-100">

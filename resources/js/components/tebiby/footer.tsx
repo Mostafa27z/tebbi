@@ -7,14 +7,15 @@ export default function TebibyFooter() {
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-12">
                     <div className="md:col-span-1">
-                        <div className="flex items-center gap-2 mb-4">
-                            <div className="w-10 h-10 rounded-xl bg-[#005ab5] flex items-center justify-center text-white">
-                                <span className="material-symbols-outlined text-[24px]">health_and_safety</span>
-                            </div>
-                            <span className="font-extrabold text-2xl text-[#005ab5] font-['Cairo']">طبيبي</span>
+                        <div className="mb-4">
+                            <img
+                                src="/logo.webp"
+                                alt="نَسَق خفَّاق"
+                                className="h-16 w-auto max-w-[240px] object-contain drop-shadow-xs"
+                            />
                         </div>
                         <p className="text-sm text-gray-500 leading-relaxed">
-                            المنصة الصحية الأولى لحجز المواعيد الطبية الذكية وتتبع دور الانتظار المباشر بدقة بالغة داخل كبرى المستشفيات والمراكز المتخصصة.
+                            تنظيم أذكى وإنجاز أسرع. المنصة المتطورة لحجز المواعيد وتنظيم الحضور وتتبع دور الانتظار المباشر بدقة بالغة داخل كبرى المستشفيات والمراكز المتخصصة.
                         </p>
                     </div>
 
@@ -52,7 +53,7 @@ export default function TebibyFooter() {
                 </div>
 
                 <div className="border-t border-gray-100 pt-6 flex flex-col sm:flex-row items-center justify-between text-xs text-gray-400 gap-4">
-                    <p>© 2026 منصة طبيبي للرعاية الصحية (Tebiby). جميع الحقوق محفوظة.</p>
+                    <p>© 2026 منصة نَسَق خفَّاق (Nasaq Khaffaq). جميع الحقوق محفوظة.</p>
                     <div className="flex items-center gap-6">
                         <Link href="/admin/analytics" className="text-gray-500 hover:text-[#005ab5]">لوحة القيادة المركزية</Link>
                         <span>سياسة الخصوصية</span>

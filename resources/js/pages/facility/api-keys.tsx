@@ -110,7 +110,7 @@ export default function FacilityApiKeysPage({ facility, credentials = [], metric
             branchName={facility.branch_name}
             counts={counts}
         >
-            <Head title="إدارة مفاتيح الربط المباشر (Live API Keys) - طبيبي" />
+            <Head title="إدارة مفاتيح الربط المباشر (Live API Keys) - نَسَق خفَّاق" />
 
             <div className="space-y-6 font-['Tajawal']" dir="rtl">
                 {/* Hero Banner */}
@@ -129,7 +129,7 @@ export default function FacilityApiKeysPage({ facility, credentials = [], metric
                             </h1>
 
                             <p className="text-sm text-slate-300 leading-relaxed">
-                                يمكنك من هنا إنشاء وإدارة مفاتيح الربط البرمجي الحية (Live API Keys) لربط نظام المستشفى الداخلي (HIS) أو تطبيق الحجوزات الخاص بك بمنصة طبيبي مباشرة وبأعلى معايير الأمان.
+                                يمكنك من هنا إنشاء وإدارة مفاتيح الربط البرمجي الحية (Live API Keys) لربط نظام المستشفى الداخلي (HIS) أو تطبيق الحجوزات الخاص بك بمنصة نَسَق خفَّاق مباشرة وبأعلى معايير الأمان.
                             </p>
                         </div>
 

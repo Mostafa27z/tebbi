@@ -271,7 +271,7 @@ class TebibySeeder extends Seeder
         // ==========================================
         // 3.1 Platform Super Admin
         User::create([
-            'name' => 'مدير منصة طبيبي (مشرف المنصة العام)',
+            'name' => 'مدير منصة نَسَق خفَّاق (مشرف المنصة العام)',
             'email' => 'admin@tebiby.com',
             'password' => Hash::make('password123'),
             'phone' => '+966500000001',

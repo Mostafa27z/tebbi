@@ -250,7 +250,7 @@ export const ClinicModal: React.FC<ClinicModalProps> = React.memo(({
                                     <FormInput
                                         label="البريد الإلكتروني للدخول"
                                         type="email"
-                                        placeholder="admin.hospital@tebiby.com"
+                                        placeholder="admin.hospital@nasaq-khaffaq.com"
                                         value={data.admin_email}
                                         onChange={(e) => setData('admin_email', e.target.value)}
                                         error={errors.admin_email}

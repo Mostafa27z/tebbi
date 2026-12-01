@@ -14,7 +14,8 @@ import {
     Filter
 } from 'lucide-react';
 import { CustomSelect, CustomSelectOption } from '@/components/common/custom-select';
-import { format12HourTime, formatDurationArabic } from '@/lib/utils';
+import { Pagination, usePagination } from '@/components/common';
+import { format12HourTime, formatDurationArabic, formatArabicDateWithDay } from '@/lib/utils';
 
 interface AppointmentsQueueTableProps {
     appointments: any[];
@@ -66,6 +67,18 @@ export const AppointmentsQueueTable: React.FC<AppointmentsQueueTableProps> = ({
             return true;
         });
     }, [appointments, statusFilter, searchQuery]);
+
+    const {
+        paginatedItems: paginatedQueue,
+        currentPage,
+        setCurrentPage,
+        pageSize,
+        setPageSize,
+        totalItems,
+    } = usePagination(filtered, {
+        initialPageSize: 10,
+        resetDependencies: [statusFilter, searchQuery],
+    });
 
     const handleStartConsultation = (appointmentId: number) => {
         setLoadingId(appointmentId);
@@ -145,8 +158,8 @@ export const AppointmentsQueueTable: React.FC<AppointmentsQueueTableProps> = ({
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100">
-                        {filtered.length > 0 ? (
-                            filtered.map((appt) => {
+                        {paginatedQueue.length > 0 ? (
+                            paginatedQueue.map((appt) => {
                                 const isWaiting = appt.status === 'waiting';
                                 const isInConsultation = appt.status === 'in_consultation';
                                 const isCompleted = appt.status === 'completed';
@@ -173,9 +186,30 @@ export const AppointmentsQueueTable: React.FC<AppointmentsQueueTableProps> = ({
                                             </span>
                                         </td>
                                         <td className="py-3.5 px-3 font-semibold text-gray-700">
-                                            <span className="px-2.5 py-1 rounded-lg bg-gray-100/70 text-gray-700 font-bold inline-block text-[11px]">
-                                                {format12HourTime(appt.appointment_time)}
-                                            </span>
+                                            <div className="flex flex-col gap-1">
+                                                {appt.appointment_date && (
+                                                    <div className="flex items-center">
+                                                        {(() => {
+                                                            const dInfo = formatArabicDateWithDay(appt.appointment_date);
+                                                            return dInfo.isToday ? (
+                                                                <span className="inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-50 text-[#005ab5] border border-blue-200/80">
+                                                                    <Calendar className="w-2.5 h-2.5 text-[#005ab5] shrink-0" />
+                                                                    <span>اليوم ({dInfo.dayName || 'اليوم'})</span>
+                                                                </span>
+                                                            ) : (
+                                                                <span className="inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200/80">
+                                                                    <Calendar className="w-2.5 h-2.5 text-slate-500 shrink-0" />
+                                                                    <span>{dInfo.dayName ? `${dInfo.dayName} ${dInfo.formattedDate}` : dInfo.formattedDate}</span>
+                                                                </span>
+                                                            );
+                                                        })()}
+                                                    </div>
+                                                )}
+                                                <span className="px-2.5 py-1 rounded-lg bg-gray-100/70 text-gray-700 font-bold inline-flex items-center gap-1 text-[11px] w-fit">
+                                                    <Clock className="w-3 h-3 text-gray-400" />
+                                                    {format12HourTime(appt.appointment_time)}
+                                                </span>
+                                            </div>
                                             {appt.service_name && (
                                                 <div className="mt-1 text-[10.5px] font-bold text-teal-700 flex items-center gap-1">
                                                     <span className="truncate max-w-[140px]">{appt.service_name}</span>
@@ -283,6 +317,19 @@ export const AppointmentsQueueTable: React.FC<AppointmentsQueueTableProps> = ({
                     </tbody>
                 </table>
             </div>
+
+            {filtered.length > 0 && (
+                <div className="p-4 border-t border-gray-100">
+                    <Pagination
+                        currentPage={currentPage}
+                        totalItems={totalItems}
+                        pageSize={pageSize}
+                        onPageChange={setCurrentPage}
+                        onPageSizeChange={setPageSize}
+                        pageSizeOptions={[10, 25, 50]}
+                    />
+                </div>
+            )}
         </div>
     );
 };

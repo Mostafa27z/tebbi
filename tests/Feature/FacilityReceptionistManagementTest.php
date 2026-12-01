@@ -287,5 +287,43 @@ class FacilityReceptionistManagementTest extends TestCase
         $doctor->refresh();
         $this->assertEquals(! $originalState, $doctor->is_available_today);
     }
+
+    public function test_facility_dashboard_shows_active_appointments_including_upcoming_dates_by_default(): void
+    {
+        $facility = Facility::firstOrFail();
+        $admin = User::where('role', 'admin')->firstOrFail();
+        $doctor = \App\Models\DoctorProfile::where('clinic_id', $facility->id)->firstOrFail();
+        $patient = User::where('role', 'patient')->firstOrFail();
+
+        // Create an appointment for tomorrow (e.g. Monday)
+        $tomorrow = \Carbon\Carbon::today()->addDay()->toDateString();
+        \App\Models\Appointment::create([
+            'booking_reference' => 'TB-TOMORROW1',
+            'facility_id' => $facility->id,
+            'doctor_id' => $doctor->id,
+            'patient_id' => $patient->id,
+            'appointment_date' => $tomorrow,
+            'appointment_time' => '10:00:00',
+            'status' => 'confirmed',
+            'payment_status' => 'paid',
+            'payment_method' => 'cash',
+            'consultation_fee' => 150,
+            'total_amount' => 150,
+        ]);
+
+        $response = $this->actingAs($admin)->get('/facility/dashboard');
+        $response->assertStatus(200);
+
+        $response->assertInertia(function (\Inertia\Testing\AssertableInertia $page) {
+            $page->component('facility/dashboard')
+                ->where('selectedDateFilter', 'active');
+
+            $appts = collect($page->toArray()['props']['todayAppointments'] ?? []);
+            $this->assertTrue(
+                $appts->pluck('booking_reference')->contains('TB-TOMORROW1'),
+                'Active appointments list should contain tomorrow booking reference TB-TOMORROW1'
+            );
+        });
+    }
 }
 

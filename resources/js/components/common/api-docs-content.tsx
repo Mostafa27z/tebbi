@@ -67,16 +67,16 @@ const ENDPOINTS: EndpointDoc[] = [
             { name: 'Accept', required: true, value: 'application/json', description: 'نوع الاستجابة المطلوبة' }
         ],
         params: [
-            { name: 'facility_id', location: 'path', type: 'integer', required: true, description: 'المعرّف الرقمي للمنشأة أو المستشفى في نظام طبيبي', example: '1' },
+            { name: 'facility_id', location: 'path', type: 'integer', required: true, description: 'المعرّف الرقمي للمنشأة أو المستشفى في نظام نَسَق خفَّاق', example: '1' },
             { name: 'doctor_id', location: 'path', type: 'integer', required: true, description: 'المعرّف الرقمي للطبيب أو ملف الاستشاري المطلوب', example: '4' },
             { name: 'date', location: 'query', type: 'string (YYYY-MM-DD)', required: true, description: 'تاريخ اليوم المطلوب الاستعلام عن مواعيده (بتوقيت آسيا/الرياض)', example: '2026-11-23' }
         ],
         snippets: {
-            curl: `curl -X GET "https://tebiby.com/connect/v1/facilities/1/doctors/4/availability?date=2026-11-23" \\
+            curl: `curl -X GET "https://nasaq-khaffaq.com/connect/v1/facilities/1/doctors/4/availability?date=2026-11-23" \\
   -H "Authorization: Bearer sk_live_YOUR_SECRET_KEY" \\
   -H "Accept: application/json"`,
             js: `const response = await fetch(
-  "https://tebiby.com/connect/v1/facilities/1/doctors/4/availability?date=2026-11-23",
+  "https://nasaq-khaffaq.com/connect/v1/facilities/1/doctors/4/availability?date=2026-11-23",
   {
     method: "GET",
     headers: {
@@ -88,7 +88,7 @@ const ENDPOINTS: EndpointDoc[] = [
 const data = await response.json();
 console.log(data.data.slots);`,
             php: `$client = new \\GuzzleHttp\\Client();
-$response = $client->request('GET', 'https://tebiby.com/connect/v1/facilities/1/doctors/4/availability', [
+$response = $client->request('GET', 'https://nasaq-khaffaq.com/connect/v1/facilities/1/doctors/4/availability', [
     'query' => ['date' => '2026-11-23'],
     'headers' => [
         'Authorization' => 'Bearer sk_live_YOUR_SECRET_KEY',
@@ -98,7 +98,7 @@ $response = $client->request('GET', 'https://tebiby.com/connect/v1/facilities/1/
 $data = json_decode($response->getBody(), true);`,
             python: `import requests
 
-url = "https://tebiby.com/connect/v1/facilities/1/doctors/4/availability"
+url = "https://nasaq-khaffaq.com/connect/v1/facilities/1/doctors/4/availability"
 params = {"date": "2026-11-23"}
 headers = {
     "Authorization": "Bearer sk_live_YOUR_SECRET_KEY",
@@ -149,7 +149,7 @@ print(res.json())`
                 status: 400,
                 title: 'تاريخ غير صالح أو خارج النطاق',
                 json: JSON.stringify({
-                    type: "https://tebiby.com/errors/invalid-date",
+                    type: "https://nasaq-khaffaq.com/errors/invalid-date",
                     title: "Bad Request",
                     status: 400,
                     detail: "The date query parameter must be a valid future or current date in YYYY-MM-DD format."
@@ -159,7 +159,7 @@ print(res.json())`
                 status: 401,
                 title: 'مفتاح الربط غير صالح أو منتهي الصلاحية',
                 json: JSON.stringify({
-                    type: "https://tebiby.com/errors/unauthorized",
+                    type: "https://nasaq-khaffaq.com/errors/unauthorized",
                     title: "Unauthorized",
                     status: 401,
                     detail: "Invalid Bearer secret key or credential has expired."
@@ -189,7 +189,7 @@ print(res.json())`
             { name: 'client_mutation_id', location: 'body', type: 'string (UUID)', required: false, description: 'معرف فريد للعملية من جهة نظامك لمنع تكرار إنشاء الحجز', example: 'd3b07384-d113-469b-b09e-049f7e531e34' }
         ],
         snippets: {
-            curl: `curl -X POST "https://tebiby.com/connect/v1/booking-intents" \\
+            curl: `curl -X POST "https://nasaq-khaffaq.com/connect/v1/booking-intents" \\
   -H "Authorization: Bearer sk_live_YOUR_SECRET_KEY" \\
   -H "Content-Type: application/json" \\
   -H "Accept: application/json" \\
@@ -199,7 +199,7 @@ print(res.json())`
     "appointment_date": "2026-11-23",
     "appointment_time": "09:00"
   }'`,
-            js: `const response = await fetch("https://tebiby.com/connect/v1/booking-intents", {
+            js: `const response = await fetch("https://nasaq-khaffaq.com/connect/v1/booking-intents", {
   method: "POST",
   headers: {
     "Authorization": "Bearer sk_live_YOUR_SECRET_KEY",
@@ -215,7 +215,7 @@ print(res.json())`
 });
 const result = await response.json();
 console.log(result.data.intent_token);`,
-            php: `$response = $client->post('https://tebiby.com/connect/v1/booking-intents', [
+            php: `$response = $client->post('https://nasaq-khaffaq.com/connect/v1/booking-intents', [
     'headers' => [
         'Authorization' => 'Bearer sk_live_YOUR_SECRET_KEY',
         'Content-Type' => 'application/json',
@@ -232,7 +232,7 @@ $data = json_decode($response->getBody(), true);`,
             python: `import requests
 
 res = requests.post(
-    "https://tebiby.com/connect/v1/booking-intents",
+    "https://nasaq-khaffaq.com/connect/v1/booking-intents",
     headers={"Authorization": "Bearer sk_live_YOUR_SECRET_KEY", "Content-Type": "application/json"},
     json={
         "facility_id": 1,
@@ -263,7 +263,7 @@ intent_token = res.json()["data"]["intent_token"]`
                 status: 422,
                 title: 'خطأ تحقق في البيانات أو الموعد غير متاح',
                 json: JSON.stringify({
-                    type: "https://tebiby.com/errors/validation-error",
+                    type: "https://nasaq-khaffaq.com/errors/validation-error",
                     title: "Unprocessable Entity",
                     status: 422,
                     detail: "The selected appointment slot is already fully booked or outside doctor schedule."
@@ -296,7 +296,7 @@ intent_token = res.json()["data"]["intent_token"]`
             { name: 'type', location: 'body', type: 'enum (in_person | video)', required: false, description: 'نوع الزيارة (حضوري بالعيادة أو كشف عن بعد)', example: 'in_person' }
         ],
         snippets: {
-            curl: `curl -X POST "https://tebiby.com/connect/v1/facilities/1/appointments" \\
+            curl: `curl -X POST "https://nasaq-khaffaq.com/connect/v1/facilities/1/appointments" \\
   -H "Authorization: Bearer bit_live_8f9e0a1b2c3d4e5f6a7b8c9d0e1f2a3b" \\
   -H "X-Idempotency-Key: idemp_req_f47ac10b-58cc-4372-a567-0e02b2c3d479" \\
   -H "Content-Type: application/json" \\
@@ -308,7 +308,7 @@ intent_token = res.json()["data"]["intent_token"]`
     "patient_phone": "+966512345678",
     "notes": "ألم حاد في الضرس العلوي"
   }'`,
-            js: `const response = await fetch("https://tebiby.com/connect/v1/facilities/1/appointments", {
+            js: `const response = await fetch("https://nasaq-khaffaq.com/connect/v1/facilities/1/appointments", {
   method: "POST",
   headers: {
     "Authorization": "Bearer bit_live_8f9e0a1b2c3d4e5f6a7b8c9d0e1f2a3b",
@@ -326,7 +326,7 @@ intent_token = res.json()["data"]["intent_token"]`
 });
 const appointment = await response.json();
 console.log(appointment.data.booking_reference);`,
-            php: `$response = $client->post('https://tebiby.com/connect/v1/facilities/1/appointments', [
+            php: `$response = $client->post('https://nasaq-khaffaq.com/connect/v1/facilities/1/appointments', [
     'headers' => [
         'Authorization' => 'Bearer ' . $intentToken,
         'X-Idempotency-Key' => 'idemp_' . uniqid(),
@@ -345,7 +345,7 @@ $data = json_decode($response->getBody(), true);`,
             python: `import requests, uuid
 
 res = requests.post(
-    "https://tebiby.com/connect/v1/facilities/1/appointments",
+    "https://nasaq-khaffaq.com/connect/v1/facilities/1/appointments",
     headers={
         "Authorization": f"Bearer {intent_token}",
         "X-Idempotency-Key": f"idemp_{uuid.uuid4()}",
@@ -379,7 +379,7 @@ print(res.json()["data"]["booking_reference"])`
                 },
                 fee_amount: "250.00",
                 currency: "SAR",
-                qr_code_payload: "TEBIBY:APPT:TEB-OLAYA-20261123-K7M2",
+                qr_code_payload: "NASAQ:APPT:TEB-OLAYA-20261123-K7M2",
                 created_at: "2026-11-22T19:30:00+03:00"
             }
         }, null, 2),
@@ -388,7 +388,7 @@ print(res.json()["data"]["booking_reference"])`
                 status: 409,
                 title: 'تعارض في مفتاح عدم التكرار (Idempotency Mismatch) أو حجز مكرر',
                 json: JSON.stringify({
-                    type: "https://tebiby.com/errors/idempotency-mismatch",
+                    type: "https://nasaq-khaffaq.com/errors/idempotency-mismatch",
                     title: "Conflict",
                     status: 409,
                     detail: "The X-Idempotency-Key has already been used with a different request payload."
@@ -398,7 +398,7 @@ print(res.json()["data"]["booking_reference"])`
                 status: 429,
                 title: 'تجاوز حد الحجوزات اليومي للرقم (5 حجوزات / يوم)',
                 json: JSON.stringify({
-                    type: "https://tebiby.com/errors/rate-limit-exceeded",
+                    type: "https://nasaq-khaffaq.com/errors/rate-limit-exceeded",
                     title: "Too Many Requests",
                     status: 429,
                     detail: "Daily booking quota exceeded for this patient phone number (max 5 appointments per day)."
@@ -426,7 +426,7 @@ print(res.json()["data"]["booking_reference"])`
             { name: 'reason', location: 'body', type: 'string (max 255)', required: false, description: 'سبب الإلغاء المدخل من قبل المريض أو العيادة', example: 'طلب المريض تغيير الموعد لظرف عمل' }
         ],
         snippets: {
-            curl: `curl -X POST "https://tebiby.com/connect/v1/facilities/1/appointments/TEB-OLAYA-20261123-K7M2/cancel" \\
+            curl: `curl -X POST "https://nasaq-khaffaq.com/connect/v1/facilities/1/appointments/TEB-OLAYA-20261123-K7M2/cancel" \\
   -H "Authorization: Bearer sk_live_YOUR_SECRET_KEY" \\
   -H "Content-Type: application/json" \\
   -H "Accept: application/json" \\
@@ -434,7 +434,7 @@ print(res.json()["data"]["booking_reference"])`
     "reason": "طلب المريض الإلغاء"
   }'`,
             js: `const response = await fetch(
-  "https://tebiby.com/connect/v1/facilities/1/appointments/TEB-OLAYA-20261123-K7M2/cancel",
+  "https://nasaq-khaffaq.com/connect/v1/facilities/1/appointments/TEB-OLAYA-20261123-K7M2/cancel",
   {
     method: "POST",
     headers: {
@@ -448,7 +448,7 @@ print(res.json()["data"]["booking_reference"])`
 const result = await response.json();
 console.log(result.status);`,
             php: `$response = $client->post(
-    'https://tebiby.com/connect/v1/facilities/1/appointments/TEB-OLAYA-20261123-K7M2/cancel',
+    'https://nasaq-khaffaq.com/connect/v1/facilities/1/appointments/TEB-OLAYA-20261123-K7M2/cancel',
     [
         'headers' => [
             'Authorization' => 'Bearer sk_live_YOUR_SECRET_KEY',
@@ -460,7 +460,7 @@ console.log(result.status);`,
             python: `import requests
 
 res = requests.post(
-    "https://tebiby.com/connect/v1/facilities/1/appointments/TEB-OLAYA-20261123-K7M2/cancel",
+    "https://nasaq-khaffaq.com/connect/v1/facilities/1/appointments/TEB-OLAYA-20261123-K7M2/cancel",
     headers={"Authorization": "Bearer sk_live_YOUR_SECRET_KEY"},
     json={"reason": "طلب المريض الإلغاء"}
 )`
@@ -481,7 +481,7 @@ res = requests.post(
                 status: 404,
                 title: 'الحجز غير موجود',
                 json: JSON.stringify({
-                    type: "https://tebiby.com/errors/not-found",
+                    type: "https://nasaq-khaffaq.com/errors/not-found",
                     title: "Not Found",
                     status: 404,
                     detail: "No appointment found with the provided booking reference."
@@ -513,21 +513,21 @@ export const ApiDocsContent: React.FC = () => {
                 <div className="relative z-10 max-w-3xl space-y-3">
                     <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-xs font-bold text-blue-100">
                         <Terminal className="w-3.5 h-3.5 text-cyan-300" />
-                        <span>Tebiby Connect API — مواصفات ومعايير الربط البرمجي v1</span>
+                        <span>Nasaq Khaffaq Connect API — مواصفات ومعايير الربط البرمجي v1</span>
                     </div>
 
                     <h1 className="text-2xl sm:text-3xl font-black font-['Cairo'] leading-tight">
-                        دليل التكامل والربط المباشر مع منظومة طبيبي
+                        دليل التكامل والربط المباشر مع منظومة نَسَق خفَّاق
                     </h1>
 
                     <p className="text-sm text-blue-100/90 leading-relaxed">
-                        توفر واجهة برمجة تطبيقات <strong className="text-white">Tebiby Connect</strong> لشركاء الرعاية الصحية والمستشفيات تكاملاً آمناً ومباشراً مع أنظمتهم الداخلية (HIS / EMR). يمكنك استعلام المواعيد، قفل الأسعار، وإتمام الحجوزات الطبية في أجزاء من الثانية.
+                        توفر واجهة برمجة تطبيقات <strong className="text-white">Nasaq Khaffaq Connect</strong> لشركاء الرعاية الصحية والمستشفيات تكاملاً آمناً ومباشراً مع أنظمتهم الداخلية (HIS / EMR). يمكنك استعلام المواعيد، قفل الأسعار، وإتمام الحجوزات الطبية في أجزاء من الثانية.
                     </p>
 
                     <div className="flex flex-wrap items-center gap-4 pt-3 text-xs text-blue-200">
                         <div className="flex items-center gap-1.5 bg-black/20 px-3 py-1.5 rounded-xl border border-white/10 font-mono">
                             <span className="text-gray-400">Base URL:</span>
-                            <span className="text-cyan-300 font-bold">https://tebiby.com/connect/v1</span>
+                            <span className="text-cyan-300 font-bold">https://nasaq-khaffaq.com/connect/v1</span>
                         </div>
                         <div className="flex items-center gap-1.5 bg-emerald-500/20 px-3 py-1.5 rounded-xl border border-emerald-400/30 text-emerald-300 font-bold">
                             <ShieldCheck className="w-3.5 h-3.5" />

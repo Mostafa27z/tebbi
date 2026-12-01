@@ -9,6 +9,7 @@ export * from './custom-select';
 export * from './status-select';
 export * from './metric-card';
 export * from './pagination';
+export { usePagination } from '@/hooks/use-pagination';
 export * from './international-phone-input';
 export * from './password-input';
 export * from './confirm-delete-modal';

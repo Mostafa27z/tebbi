@@ -65,7 +65,7 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
         if (typeof menuWidth === 'number') {
             computedWidth = menuWidth;
         } else if (menuWidth === 'trigger') {
-            computedWidth = rect.width;
+            computedWidth = Math.max(rect.width, isSmall ? 88 : 130);
         } else if (isSmall) {
             computedWidth = Math.max(rect.width, 100);
         } else {
@@ -215,18 +215,19 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
                                         setIsOpen(false);
                                     }}
                                     className={cn(
-                                        'w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs sm:text-sm transition-colors text-right cursor-pointer select-none',
+                                        'w-full flex items-center justify-between gap-2 rounded-xl transition-colors text-right cursor-pointer select-none whitespace-nowrap',
+                                        isSmall ? 'px-2.5 py-1.5 text-xs' : 'px-3 py-2 text-xs sm:text-sm',
                                         isSelected
                                             ? 'bg-blue-50 text-[#005ab5] font-bold'
                                             : 'hover:bg-gray-50 text-gray-700'
                                     )}
                                 >
-                                    <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                                    <div className="flex items-center gap-1.5 min-w-0 flex-1 whitespace-nowrap">
                                         {opt.icon && <span className="shrink-0 text-gray-400">{opt.icon}</span>}
-                                        <div className="min-w-0 flex-1 text-right">
+                                        <div className="min-w-0 flex-1 text-right whitespace-nowrap">
                                             <div
                                                 className={cn(
-                                                    'font-bold font-["Cairo"] leading-snug break-words',
+                                                    'font-bold font-["Cairo"] leading-snug whitespace-nowrap',
                                                     isSelected ? 'text-[#005ab5]' : 'text-gray-900',
                                                     opt.sublabel ? 'text-xs sm:text-[13px]' : 'text-xs sm:text-sm'
                                                 )}
@@ -240,7 +241,9 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
                                             )}
                                         </div>
                                     </div>
-                                    {isSelected && <Check className="w-4 h-4 text-[#005ab5] shrink-0 mr-1.5" />}
+                                    {isSelected && (
+                                        <Check className={cn(isSmall ? 'w-3 h-3 stroke-2' : 'w-3.5 h-3.5 stroke-2', 'text-[#005ab5] shrink-0 ms-1.5')} />
+                                    )}
                                 </button>
                             );
                         })}

@@ -163,7 +163,7 @@ export default function DoctorDashboard({
             callingNext={callingNext}
             liveSync={liveSync}
         >
-            <Head title={`طبيبي - لوحة تحكم الطبيب (${doctor.user.name})`} />
+            <Head title={`نَسَق خفَّاق - لوحة تحكم الطبيب (${doctor.user.name})`} />
 
             <div className="space-y-6 font-['Tajawal']" dir="rtl">
                 {/* Real-Time Patient Arrival Banners */}

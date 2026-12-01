@@ -22,17 +22,17 @@ export function UserMenuContent({ user }: UserMenuContentProps) {
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
                 <DropdownMenuItem asChild>
-                    <Link className="block w-full" href={route('profile.edit')} as="button" prefetch onClick={cleanup}>
-                        <Settings className="mr-2" />
-                        Settings
+                    <Link className="block w-full text-right" href={route('profile.edit')} as="button" prefetch onClick={cleanup}>
+                        <Settings className="ml-2 w-4 h-4 inline-block" />
+                        <span>الإعدادات والملف الشخصي</span>
                     </Link>
                 </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuItem asChild>
-                <Link className="block w-full" method="post" href={route('logout')} as="button" onClick={cleanup}>
-                    <LogOut className="mr-2" />
-                    Log out
+                <Link className="block w-full text-right text-rose-600 hover:text-rose-700" method="post" href={route('logout')} as="button" onClick={cleanup}>
+                    <LogOut className="ml-2 w-4 h-4 inline-block" />
+                    <span>تسجيل الخروج</span>
                 </Link>
             </DropdownMenuItem>
         </>

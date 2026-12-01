@@ -1,6 +1,6 @@
-import React, { FormEventHandler } from 'react';
+import React, { FormEventHandler, useEffect } from 'react';
 import { useForm } from '@inertiajs/react';
-import { Stethoscope, Award, DollarSign, Clock, FileText, Check, Shield, Users } from 'lucide-react';
+import { Stethoscope, Award, DollarSign, Clock, Check, Shield, Users } from 'lucide-react';
 import { FormInput } from '@/components/common/form-input';
 import { FormTextarea } from '@/components/common/form-textarea';
 import { LoadingButton } from '@/components/common/loading-button';
@@ -24,28 +24,56 @@ interface DoctorProfessionalFormProps {
     onUpdated?: () => void;
 }
 
+const toInputNumber = (val: number | string | null | undefined, fallback: string): string => {
+    if (val === null || val === undefined || val === '') return fallback;
+    return String(val);
+};
+
 export const DoctorProfessionalForm: React.FC<DoctorProfessionalFormProps> = React.memo(({
     doctorProfile,
-    userName,
     onUpdated,
 }) => {
     const { data, setData, patch, processing, errors } = useForm({
-        name: userName,
         title_ar: doctorProfile?.title_ar || '',
         subspecialty: doctorProfile?.subspecialty || '',
-        experience_years: doctorProfile?.experience_years ? String(doctorProfile.experience_years) : '5',
-        consultation_fee: doctorProfile?.consultation_fee ? String(doctorProfile.consultation_fee) : '200',
-        waiting_time_minutes: doctorProfile?.waiting_time_minutes ? String(doctorProfile.waiting_time_minutes) : '15',
+        experience_years: toInputNumber(doctorProfile?.experience_years, '0'),
+        consultation_fee: toInputNumber(doctorProfile?.consultation_fee, '200'),
+        waiting_time_minutes: toInputNumber(doctorProfile?.waiting_time_minutes, '15'),
         license_no: doctorProfile?.license_no || '',
-        slot_auto_confirm_limit: doctorProfile?.slot_auto_confirm_limit ? String(doctorProfile.slot_auto_confirm_limit) : '1',
-        slot_waitlist_limit: doctorProfile?.slot_waitlist_limit ? String(doctorProfile.slot_waitlist_limit) : '2',
+        slot_auto_confirm_limit: toInputNumber(doctorProfile?.slot_auto_confirm_limit, '1'),
+        slot_waitlist_limit: toInputNumber(doctorProfile?.slot_waitlist_limit, '0'),
         bio: doctorProfile?.bio || '',
     });
+
+    useEffect(() => {
+        if (!doctorProfile) return;
+        setData({
+            title_ar: doctorProfile.title_ar || '',
+            subspecialty: doctorProfile.subspecialty || '',
+            experience_years: toInputNumber(doctorProfile.experience_years, '0'),
+            consultation_fee: toInputNumber(doctorProfile.consultation_fee, '200'),
+            waiting_time_minutes: toInputNumber(doctorProfile.waiting_time_minutes, '15'),
+            license_no: doctorProfile.license_no || '',
+            slot_auto_confirm_limit: toInputNumber(doctorProfile.slot_auto_confirm_limit, '1'),
+            slot_waitlist_limit: toInputNumber(doctorProfile.slot_waitlist_limit, '0'),
+            bio: doctorProfile.bio || '',
+        });
+    }, [
+        doctorProfile?.title_ar,
+        doctorProfile?.subspecialty,
+        doctorProfile?.experience_years,
+        doctorProfile?.consultation_fee,
+        doctorProfile?.waiting_time_minutes,
+        doctorProfile?.license_no,
+        doctorProfile?.slot_auto_confirm_limit,
+        doctorProfile?.slot_waitlist_limit,
+        doctorProfile?.bio,
+    ]);
 
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
 
-        patch('/settings/profile', {
+        patch('/settings/doctor-profile', {
             preserveScroll: true,
             onSuccess: () => {
                 onUpdated?.();

@@ -34,8 +34,24 @@ class GupshupWhatsAppService
         }
 
         // Remove leading '00' international prefix
-        if (str_starts_with($digits, '00')) {
+        while (str_starts_with($digits, '00')) {
             $digits = substr($digits, 2);
+        }
+
+        // Clean accidental duplicate Egyptian country prefixes (e.g. 20201... or 2001...)
+        while (str_starts_with($digits, '20201') && strlen($digits) >= 13) {
+            $digits = substr($digits, 2);
+        }
+        if (str_starts_with($digits, '2001') && strlen($digits) === 13) {
+            $digits = '20' . substr($digits, 3);
+        }
+
+        // Clean accidental duplicate Saudi country prefixes (e.g. 966966... or 96605...)
+        while (str_starts_with($digits, '966966') && strlen($digits) >= 14) {
+            $digits = substr($digits, 3);
+        }
+        if (str_starts_with($digits, '96605') && strlen($digits) === 13) {
+            $digits = '966' . substr($digits, 4);
         }
 
         // Convert local Saudi mobile format '05XXXXXXXX' (10 digits) -> '9665XXXXXXXX'
@@ -417,6 +433,94 @@ class GupshupWhatsAppService
         return $results;
     }
 
+    /**
+     * Resolve the active front-end base URL dynamically (Host header or APP_URL)
+     */
+    public function getFrontendBaseUrl(): string
+    {
+        if (!app()->runningInConsole() && request()->getHost()) {
+            return rtrim(request()->getSchemeAndHttpHost(), '/');
+        }
+
+        $appUrl = config('app.url');
+        if (!empty($appUrl) && !str_contains($appUrl, 'example.com')) {
+            return rtrim($appUrl, '/');
+        }
+
+        return rtrim(url('/'), '/');
+    }
+
+    /**
+     * Build the front-end live queue tracking URL for an appointment
+     */
+    public function getTrackingUrl(Appointment $appointment): string
+    {
+        $base = $this->getFrontendBaseUrl();
+        return "{$base}/queue/{$appointment->booking_reference}";
+    }
+
+    /**
+     * Build rich, formatted WhatsApp confirmation text message
+     */
+    public function formatBookingConfirmedTextMessage(Appointment $appointment): string
+    {
+        $appointment->loadMissing(['patient', 'doctor.user', 'doctor.clinic', 'facility', 'queueTicket']);
+
+        $patientName = $appointment->patient?->name ?? 'مريضنا الكريم';
+        $bookingRef = $appointment->booking_reference;
+        $doctorName = $this->cleanDoctorName($appointment->doctor?->user?->name);
+        $facilityName = $appointment->facility?->name ?? $appointment->doctor?->clinic?->name ?? 'المركز الطبي';
+        $date = $this->formatDate($appointment->appointment_date);
+        $time = $this->formatArabicTime($appointment->appointment_time);
+        $ticketNum = (string) ($appointment->queueTicket?->ticket_number ?? '1');
+        $trackingUrl = $this->getTrackingUrl($appointment);
+
+        return "🏥 *نَسَق خفَّاق | تأكيد حجز موعد طبي*\n" .
+               "───────────────────\n" .
+               "مرحباً بك عزيزنا *{$patientName}* 🌸\n\n" .
+               "يسرنا إبلاغك بأنه تم تأكيد حجز موعدك بنجاح:\n" .
+               "🔖 *رقم الحجز:* #{$bookingRef}\n" .
+               "🔢 *رقم التذكرة:* #{$ticketNum}\n" .
+               "👨‍⚕️ *الطبيب المعالج:* د. {$doctorName}\n" .
+               "🏢 *المنشأة الطبية:* {$facilityName}\n" .
+               "📅 *تاريخ الكشف:* {$date}\n" .
+               "⏰ *وقت الموعد:* {$time}\n\n" .
+               "🔗 *رابط المتابعة وتتبع الدور اللحظي:*\n" .
+               "{$trackingUrl}\n\n" .
+               "💡 نرجو الحضور قبل الموعد بـ 15 دقيقة لمراجعة الاستقبال وتأكيد الوصول.\n" .
+               "تنظيم أذكى وإنجاز أسرع • نتمنى لك دوام الصحة والعافية 🩺";
+    }
+
+    /**
+     * Build rich, formatted WhatsApp waitlist / received text message
+     */
+    public function formatBookingReceivedTextMessage(Appointment $appointment): string
+    {
+        $appointment->loadMissing(['patient', 'doctor.user', 'doctor.clinic', 'facility', 'queueTicket']);
+
+        $patientName = $appointment->patient?->name ?? 'مريضنا الكريم';
+        $bookingRef = $appointment->booking_reference;
+        $doctorName = $this->cleanDoctorName($appointment->doctor?->user?->name);
+        $facilityName = $appointment->facility?->name ?? $appointment->doctor?->clinic?->name ?? 'المركز الطبي';
+        $date = $this->formatDate($appointment->appointment_date);
+        $time = $this->formatArabicTime($appointment->appointment_time);
+        $trackingUrl = $this->getTrackingUrl($appointment);
+
+        return "🏥 *نَسَق خفَّاق | طلب حجز موعد قيد المراجعة*\n" .
+               "───────────────────\n" .
+               "مرحباً بك عزيزنا *{$patientName}* 🌸\n\n" .
+               "تم استلام طلب حجز موعدك وهو الآن في قائمة المراجعة والانتظار:\n" .
+               "🔖 *رقم الحجز:* #{$bookingRef}\n" .
+               "👨‍⚕️ *الطبيب:* د. {$doctorName}\n" .
+               "🏢 *المنشأة:* {$facilityName}\n" .
+               "📅 *التاريخ المقترح:* {$date}\n" .
+               "⏰ *الوقت:* {$time}\n\n" .
+               "🔗 *رابط تفاصيل الحجز والمتابعة:*\n" .
+               "{$trackingUrl}\n\n" .
+               "سيتم إشعارك برسالة فور اعتماد وتأكيد الموعد رسمياً.\n" .
+               "تنظيم أذكى وإنجاز أسرع 🩺";
+    }
+
     // =========================================================================
     // PATIENT LIFECYCLE NOTIFICATION TRIGGERS (8 TEMPLATES)
     // =========================================================================
@@ -431,7 +535,7 @@ class GupshupWhatsAppService
             return ['status' => 'skipped', 'reason' => 'patient_opted_out'];
         }
 
-        $appointment->loadMissing(['patient', 'doctor.user', 'doctor.clinic', 'facility']);
+        $appointment->loadMissing(['patient', 'doctor.user', 'doctor.clinic', 'facility', 'queueTicket']);
 
         $patientName = $appointment->patient?->name ?? 'مريضنا الكريم';
         $bookingRef = $appointment->booking_reference;
@@ -439,12 +543,25 @@ class GupshupWhatsAppService
         $facilityName = $appointment->facility?->name ?? $appointment->doctor?->clinic?->name ?? 'المركز الطبي';
         $date = $this->formatDate($appointment->appointment_date);
         $time = $this->formatArabicTime($appointment->appointment_time);
+        $trackingUrl = $this->getTrackingUrl($appointment);
 
-        return $this->sendTemplateMessage(
+        // 1. Send approved Meta Template
+        $tplResult = $this->sendTemplateMessage(
             $appointment->patient?->phone,
             'booking_received',
             [$patientName, $bookingRef, $doctorName, $facilityName, $date, $time]
         );
+
+        // 2. Send formatted WhatsApp text message with direct tracking link
+        $sessionText = $this->formatBookingReceivedTextMessage($appointment);
+        $sessionResult = $this->sendSessionTextMessage($appointment->patient?->phone, $sessionText);
+
+        return [
+            'status' => 'submitted',
+            'template' => $tplResult,
+            'session' => $sessionResult,
+            'tracking_url' => $trackingUrl,
+        ];
     }
 
     /**
@@ -457,7 +574,7 @@ class GupshupWhatsAppService
             return ['status' => 'skipped', 'reason' => 'patient_opted_out'];
         }
 
-        $appointment->loadMissing(['patient', 'doctor.user', 'doctor.clinic', 'facility']);
+        $appointment->loadMissing(['patient', 'doctor.user', 'doctor.clinic', 'facility', 'queueTicket']);
 
         $patientName = $appointment->patient?->name ?? 'مريضنا الكريم';
         $bookingRef = $appointment->booking_reference;
@@ -465,12 +582,35 @@ class GupshupWhatsAppService
         $facilityName = $appointment->facility?->name ?? $appointment->doctor?->clinic?->name ?? 'المركز الطبي';
         $date = $this->formatDate($appointment->appointment_date);
         $time = $this->formatArabicTime($appointment->appointment_time);
+        $ticketNum = (string) ($appointment->queueTicket?->ticket_number ?? '1');
+        $trackingUrl = $this->getTrackingUrl($appointment);
 
-        return $this->sendTemplateMessage(
+        // 1. Send approved Meta Template with live queue tracking link (nasaq_booking_confirmed_v2)
+        $tplResult = $this->sendTemplateMessage(
             $appointment->patient?->phone,
-            'booking_confirmed',
-            [$patientName, $bookingRef, $doctorName, $facilityName, $date, $time]
+            'booking_confirmed_v2',
+            [$patientName, $bookingRef, $doctorName, $facilityName, $date, $time, $ticketNum, $trackingUrl]
         );
+
+        // Fallback to v1 template if v2 fails
+        if (($tplResult['status'] ?? '') !== 'submitted') {
+            $tplResult = $this->sendTemplateMessage(
+                $appointment->patient?->phone,
+                'booking_confirmed',
+                [$patientName, $bookingRef, $doctorName, $facilityName, $date, $time]
+            );
+        }
+
+        // 2. Send formatted WhatsApp text message with direct tracking link
+        $sessionText = $this->formatBookingConfirmedTextMessage($appointment);
+        $sessionResult = $this->sendSessionTextMessage($appointment->patient?->phone, $sessionText);
+
+        return [
+            'status' => 'submitted',
+            'template' => $tplResult,
+            'session' => $sessionResult,
+            'tracking_url' => $trackingUrl,
+        ];
     }
 
     /**
@@ -489,7 +629,7 @@ class GupshupWhatsAppService
         $facilityName = $appointment->facility?->name ?? $appointment->doctor?->clinic?->name ?? 'المركز الطبي';
         $ticketNumber = (string) ($appointment->queueTicket?->ticket_number ?? 1);
         $doctorName = $this->cleanDoctorName($appointment->doctor?->user?->name);
-        $queueUrl = url('/queue/' . $appointment->booking_reference);
+        $queueUrl = $this->getTrackingUrl($appointment);
 
         return $this->sendTemplateMessage(
             $appointment->patient?->phone,
@@ -622,7 +762,7 @@ class GupshupWhatsAppService
             }
         }
 
-        $queueUrl = url('/queue/' . $appointment->booking_reference);
+        $queueUrl = $this->getTrackingUrl($appointment);
 
         return $this->sendTemplateMessage(
             $appointment->patient?->phone,

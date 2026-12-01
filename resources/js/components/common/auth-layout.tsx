@@ -40,18 +40,19 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({
 
     return (
         <div className="min-h-screen bg-gradient-to-br from-[#005ab5]/5 via-[#f8fafc] to-[#006b5c]/5 flex flex-col justify-center py-10 sm:px-6 lg:px-8 font-['Tajawal']" dir="rtl">
-            <Head title={`طبيبي - ${title}`} />
+            <Head title={`نَسَق خفَّاق - ${title}`} />
 
             {/* Logo & Header */}
             <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
-                <Link href="/" className="inline-flex items-center gap-3 group">
-                    <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-[#005ab5] to-[#0072e2] flex items-center justify-center text-white shadow-md shadow-blue-500/20 group-hover:scale-105 transition-transform">
-                        <ShieldCheck className="w-7 h-7" />
-                    </div>
-                    <div className="text-right">
-                        <span className="font-black text-2xl tracking-tight text-[#005ab5] font-['Cairo'] block leading-tight">طبيبي</span>
-                        <span className="text-[11px] text-gray-500 font-medium">منصة الحجز الذكي والتتبع الحي</span>
-                    </div>
+                <Link href="/" className="inline-flex flex-col items-center justify-center group">
+                    <img
+                        src="/logo.webp"
+                        alt="نَسَق خفَّاق"
+                        className="h-20 sm:h-24 md:h-28 w-auto max-w-[280px] sm:max-w-[340px] object-contain transition-transform group-hover:scale-105 duration-300 drop-shadow-xs"
+                    />
+                    <span className="mt-2 text-xs sm:text-sm font-bold text-slate-500 font-['Tajawal'] tracking-wide">
+                        تنظيم أذكى وإنجاز أسرع.
+                    </span>
                 </Link>
 
                 <h2 className="mt-5 text-xl sm:text-2xl font-black text-gray-900 font-['Cairo'] tracking-tight">

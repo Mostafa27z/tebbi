@@ -118,7 +118,7 @@ export default function GroupPublicLanding({
     }, [group.public_url]);
 
     const shareOnWhatsApp = useCallback(() => {
-        const text = `احجز موعدك الطبي الآن في ${group.name_ar} عبر منصة طبيبي:\n${group.public_url}`;
+        const text = `احجز موعدك الطبي الآن في ${group.name_ar} عبر منصة نَسَق خفَّاق:\n${group.public_url}`;
         window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
     }, [group.name_ar, group.public_url]);
 
@@ -154,10 +154,10 @@ export default function GroupPublicLanding({
     return (
         <div className="min-h-screen bg-slate-50/70 flex flex-col font-['Tajawal']" dir="rtl">
             <Head>
-                <title>{`${group.name_ar} - الأطباء والمستشفيات وحجز المواعيد | طبيبي`}</title>
+                <title>{`${group.name_ar} - الأطباء والمستشفيات وحجز المواعيد | نَسَق خفَّاق`}</title>
                 <meta
                     name="description"
-                    content={`استعرض كافة أطباء واستشاريي ومستشفيات ${group.name_ar}. احجز موعدك الطبي فوراً، تعرف على التخصصات، وتابع دورك في الانتظار مباشرة عبر منصة طبيبي.`}
+                    content={`استعرض كافة أطباء واستشاريي ومستشفيات ${group.name_ar}. احجز موعدك الطبي فوراً، تعرف على التخصصات، وتابع دورك في الانتظار مباشرة عبر منصة نَسَق خفَّاق.`}
                 />
             </Head>
 

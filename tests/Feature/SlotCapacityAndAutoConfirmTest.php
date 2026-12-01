@@ -94,7 +94,7 @@ class SlotCapacityAndAutoConfirmTest extends TestCase
         Http::assertSent(function ($request) {
             $data = $request->data();
             $tpl = json_decode($data['template'] ?? '{}', true);
-            return ($tpl['id'] ?? '') === config('gupshup.templates.booking_confirmed.id');
+            return in_array($tpl['id'] ?? '', [config('gupshup.templates.booking_confirmed_v2.id'), config('gupshup.templates.booking_confirmed.id')]);
         });
 
         // 2nd booking (Yellow): placed on waitlist ('booked'), unconfirmed

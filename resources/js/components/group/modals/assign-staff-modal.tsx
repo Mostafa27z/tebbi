@@ -94,7 +94,7 @@ export const AssignStaffModal: React.FC<AssignStaffModalProps> = React.memo(({
                         type="email"
                         required
                         dir="ltr"
-                        placeholder="admin.olaya@tebiby.com"
+                        placeholder="admin.olaya@nasaq-khaffaq.com"
                         value={data.new_email}
                         onChange={(e) => setData('new_email', e.target.value)}
                         error={errors.new_email}

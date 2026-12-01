@@ -166,7 +166,7 @@ export const RoleModal: React.FC<RoleModalProps> = React.memo(({
                                 label="البريد الإلكتروني"
                                 type="email"
                                 required
-                                placeholder="user@tebiby.com"
+                                placeholder="user@nasaq-khaffaq.com"
                                 value={data.new_email}
                                 onChange={(e) => setData('new_email', e.target.value)}
                                 error={errors.new_email}

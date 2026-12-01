@@ -9,6 +9,7 @@ import {
     ModalFooter,
     ChoicePillGroup,
     InfoBanner,
+    InternationalPhoneInput,
 } from '@/components/common';
 import { AvailableReceptionUser } from './types';
 
@@ -112,7 +113,7 @@ export const AddReceptionistModal: React.FC<AddReceptionistModalProps> = React.m
                             type="email"
                             required
                             dir="ltr"
-                            placeholder="reception.staff@tebiby.com"
+                            placeholder="reception.staff@nasaq-khaffaq.com"
                             value={newForm.data.email}
                             onChange={(e) => newForm.setData('email', e.target.value)}
                             error={newForm.errors.email}
@@ -120,14 +121,11 @@ export const AddReceptionistModal: React.FC<AddReceptionistModalProps> = React.m
                         />
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <FormInput
+                            <InternationalPhoneInput
                                 label="رقم الجوال"
-                                placeholder="0501234567"
-                                dir="ltr"
                                 value={newForm.data.phone}
-                                onChange={(e) => newForm.setData('phone', e.target.value)}
+                                onChange={(fullPhone) => newForm.setData('phone', fullPhone)}
                                 error={newForm.errors.phone}
-                                icon={<Phone className="w-4 h-4" />}
                             />
 
                             <FormInput

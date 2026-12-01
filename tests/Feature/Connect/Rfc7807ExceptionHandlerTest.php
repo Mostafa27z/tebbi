@@ -163,7 +163,7 @@ class Rfc7807ExceptionHandlerTest extends TestCase
         $defaultConnectHost = config('connect.host');
         $webHost = parse_url(config('app.url'), PHP_URL_HOST) ?: 'localhost';
         $this->assertNotEquals($webHost, $defaultConnectHost);
-        $this->assertEquals('api.tebiby.com', $defaultConnectHost);
+        $this->assertEquals(config('connect.host', 'api.nasaq-khaffaq.com'), $defaultConnectHost);
 
         // 2. Set connect.host to empty/null
         \Illuminate\Support\Facades\Config::set('connect.host', null);

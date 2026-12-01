@@ -30,5 +30,8 @@
         <env name="SESSION_DRIVER" value="array"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="GUPSHUP_ENABLED" value="false"/>
+        <env name="GUPSHUP_API_KEY" value="test_dummy_key"/>
+        <env name="GUPSHUP_SOURCE_NUMBER" value="966537678660"/>
+        <env name="GUPSHUP_APP_NAME" value="miraah"/>
     </php>
 </phpunit>

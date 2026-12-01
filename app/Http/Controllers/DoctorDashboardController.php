@@ -2,11 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\Doctor\StoreScheduleShiftRequest;
 use App\Models\Appointment;
 use App\Models\DoctorProfile;
+use App\Models\DoctorSchedule;
 use App\Models\DoctorService;
 use App\Models\Prescription;
 use App\Models\QueueTicket;
+use App\Services\DoctorScheduleService;
+use App\Services\OverviewAnalyticsService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -54,19 +58,39 @@ class DoctorDashboardController extends Controller
 
         $doctor->loadMissing(['user', 'specialty', 'clinic', 'doctorFacilities.facility', 'services']);
 
+        Appointment::syncPastAppointments();
         $today = Carbon::today();
 
         $todayAppointments = Appointment::with(['patient', 'queueTicket', 'prescription', 'facility', 'doctorService'])
             ->where('doctor_id', $doctor->id)
-            ->whereDate('appointment_date', $today)
+            ->where(function ($q) use ($today) {
+                // 1. Any patient currently checked in / waiting in lobby or in consultation (regardless of scheduled date)
+                $q->whereIn('status', ['waiting', 'in_consultation'])
+                // 2. All active/confirmed/booked appointments from today onwards
+                  ->orWhere(function ($activeQ) use ($today) {
+                      $activeQ->whereDate('appointment_date', '>=', $today)
+                              ->whereIn('status', ['booked', 'confirmed']);
+                  })
+                // 3. All appointments of today (including completed/cancelled today)
+                  ->orWhere(function ($todayQ) use ($today) {
+                      $todayQ->whereDate('appointment_date', $today);
+                  });
+            })
+            ->orderByRaw("CASE 
+                WHEN status = 'in_consultation' THEN 1 
+                WHEN status = 'waiting' THEN 2 
+                WHEN status IN ('confirmed', 'booked') THEN 3 
+                ELSE 4 
+            END")
+            ->orderBy('appointment_date')
             ->orderBy('appointment_time')
             ->get();
 
-        // Past completed consultations (last 100) loaded on history view only
+        // Past consultations & history (last 100) loaded on history view only
         $historyAppointments = $includeHistory
             ? Appointment::with(['patient', 'queueTicket', 'prescription', 'facility', 'doctorService'])
                 ->where('doctor_id', $doctor->id)
-                ->where('status', 'completed')
+                ->whereIn('status', ['completed', 'no_show', 'cancelled'])
                 ->orderByDesc('appointment_date')
                 ->orderByDesc('appointment_time')
                 ->take(100)
@@ -102,6 +126,42 @@ class DoctorDashboardController extends Controller
                 'servicesCount' => $doctor->services->where('is_active', true)->count(),
             ]
         ];
+    }
+
+    public function overview(Request $request, OverviewAnalyticsService $analytics): Response
+    {
+        $user = $request->user();
+        $doctor = $user?->doctorProfile;
+
+        if (! $doctor) {
+            abort(403, 'لا يوجد ملف طبيب مرتبط بهذا الحساب.');
+        }
+
+        $doctor->loadMissing(['user', 'specialty', 'clinic']);
+        Appointment::syncPastAppointments();
+
+        $range = $analytics->normalizeRange($request->query('range', 'all'));
+        $overview = $analytics->buildDoctorOverview($doctor, $range);
+
+        return Inertia::render('doctor/overview', [
+            'doctor' => $doctor,
+            'overview' => $overview,
+        ]);
+    }
+
+    public function overviewData(Request $request, OverviewAnalyticsService $analytics): \Illuminate\Http\JsonResponse
+    {
+        $user = $request->user();
+        $doctor = $user?->doctorProfile;
+
+        if (! $doctor) {
+            abort(403, 'لا يوجد ملف طبيب مرتبط بهذا الحساب.');
+        }
+
+        $range = $analytics->normalizeRange($request->query('range', 'all'));
+        $overview = $analytics->buildDoctorOverview($doctor, $range);
+
+        return response()->json($overview);
     }
 
     public function index(Request $request): Response
@@ -232,10 +292,85 @@ class DoctorDashboardController extends Controller
         return Inertia::render('doctor/history', $data);
     }
 
-    public function schedule(Request $request): Response
+    public function schedule(Request $request, DoctorScheduleService $scheduleService): Response
     {
         $data = $this->getDoctorData($request);
+        $data['schedules'] = $scheduleService->getDoctorSchedules($data['doctor']);
+
         return Inertia::render('doctor/schedule', $data);
+    }
+
+    public function storeScheduleShift(StoreScheduleShiftRequest $request, DoctorScheduleService $scheduleService)
+    {
+        $doctor = $request->user()->doctorProfile;
+        $scheduleService->createShift($doctor, $request->validated());
+
+        return back()->with('success', 'تمت إضافة فترة العمل بنجاح وتحديث المواعيد المتاحة للمرضى.');
+    }
+
+    public function updateScheduleShift(
+        StoreScheduleShiftRequest $request,
+        DoctorSchedule $schedule,
+        DoctorScheduleService $scheduleService
+    ) {
+        $doctor = $request->user()->doctorProfile;
+        $scheduleService->updateShift($doctor, $schedule, $request->validated());
+
+        return back()->with('success', 'تم تحديث فترة العمل والمواعيد المتاحة بنجاح.');
+    }
+
+    public function toggleScheduleShift(
+        Request $request,
+        DoctorSchedule $schedule,
+        DoctorScheduleService $scheduleService
+    ) {
+        $doctor = $request->user()?->doctorProfile;
+        if (! $doctor) {
+            abort(403, 'لا يوجد ملف طبيب مرتبط بهذا الحساب.');
+        }
+
+        $updated = $scheduleService->toggleShift($doctor, $schedule);
+        $msg = $updated->is_active
+            ? 'تم تفعيل فترة العمل وإظهار مواعيدها للمرضى.'
+            : 'تم إيقاف فترة العمل مؤقتاً وإخفاء مواعيدها من الحجز.';
+
+        return back()->with('success', $msg);
+    }
+
+    public function destroyScheduleShift(
+        Request $request,
+        DoctorSchedule $schedule,
+        DoctorScheduleService $scheduleService
+    ) {
+        $doctor = $request->user()?->doctorProfile;
+        if (! $doctor) {
+            abort(403, 'لا يوجد ملف طبيب مرتبط بهذا الحساب.');
+        }
+
+        $scheduleService->deleteShift($doctor, $schedule);
+
+        return back()->with('success', 'تم حذف فترة العمل من الجدول الأسبوعي بنجاح.');
+    }
+
+    public function copyScheduleDay(Request $request, DoctorScheduleService $scheduleService)
+    {
+        $doctor = $request->user()?->doctorProfile;
+        if (! $doctor) {
+            abort(403, 'لا يوجد ملف طبيب مرتبط بهذا الحساب.');
+        }
+
+        $validated = $request->validate([
+            'source_day' => ['required', 'integer', 'between:0,6'],
+            'target_days' => ['required', 'array', 'min:1'],
+            'target_days.*' => ['integer', 'between:0,6'],
+        ], [
+            'target_days.required' => 'يرجى اختيار يوم واحد على الأقل لنسخ الجدول إليه.',
+            'target_days.min' => 'يرجى اختيار يوم واحد على الأقل لنسخ الجدول إليه.',
+        ]);
+
+        $scheduleService->copyDayToDays($doctor, (int) $validated['source_day'], $validated['target_days']);
+
+        return back()->with('success', 'تم نسخ فترات العمل بنجاح إلى الأيام المحددة.');
     }
 
     public function callNext(Request $request)
@@ -253,10 +388,9 @@ class DoctorDashboardController extends Controller
 
         $gupshup = app(\App\Services\GupshupWhatsAppService::class);
 
-        // 1. Complete any currently active consultation for this doctor today
+        // 1. Complete any currently active consultation for this doctor
         $activeAppts = Appointment::with('queueTicket')
             ->where('doctor_id', $doctorId)
-            ->whereDate('appointment_date', $today)
             ->where('status', 'in_consultation')
             ->get();
 
@@ -265,27 +399,27 @@ class DoctorDashboardController extends Controller
             $gupshup->notifyConsultationCompleted($activeAppt);
         }
 
-        QueueTicket::whereHas('appointment', function ($q) use ($doctorId, $today) {
-            $q->where('doctor_id', $doctorId)
-              ->whereDate('appointment_date', $today);
+        QueueTicket::whereHas('appointment', function ($q) use ($doctorId) {
+            $q->where('doctor_id', $doctorId);
         })->whereIn('status', ['examining', 'called'])->update([
             'status' => 'completed',
             'completed_at' => Carbon::now(),
         ]);
 
-        // 2. Find next waiting appointment (priority: 'waiting', then 'confirmed'/'booked')
+        // 2. Find next waiting appointment (priority: 'waiting', then upcoming 'confirmed'/'booked')
         $nextAppt = Appointment::with(['patient', 'queueTicket'])
             ->where('doctor_id', $doctorId)
-            ->whereDate('appointment_date', $today)
             ->where('status', 'waiting')
+            ->orderBy('appointment_date')
             ->orderBy('appointment_time')
             ->first();
 
         if (! $nextAppt) {
             $nextAppt = Appointment::with(['patient', 'queueTicket'])
                 ->where('doctor_id', $doctorId)
-                ->whereDate('appointment_date', $today)
+                ->whereDate('appointment_date', '>=', $today)
                 ->whereIn('status', ['confirmed', 'booked'])
+                ->orderBy('appointment_date')
                 ->orderBy('appointment_time')
                 ->first();
         }
@@ -297,9 +431,8 @@ class DoctorDashboardController extends Controller
         // Ensure ticket exists
         $ticket = $nextAppt->queueTicket;
         if (! $ticket) {
-            $maxNum = QueueTicket::whereHas('appointment', function ($q) use ($doctorId, $today) {
-                $q->where('doctor_id', $doctorId)
-                  ->whereDate('appointment_date', $today);
+            $maxNum = QueueTicket::whereHas('appointment', function ($q) use ($doctorId) {
+                $q->where('doctor_id', $doctorId);
             })->max('ticket_number') ?? 0;
 
             $ticket = QueueTicket::create([
@@ -334,12 +467,11 @@ class DoctorDashboardController extends Controller
             'arrival_confirmed_by' => $nextAppt->arrival_confirmed_by ?? $user->id,
         ]);
 
-        // Update current_serving_number on all remaining tickets for this doctor today
+        // Update current_serving_number on all remaining tickets for this doctor
         $slotMinutes = $doctor->waiting_time_minutes ?: 15;
         $remainingTickets = QueueTicket::with('appointment.patient')
-            ->whereHas('appointment', function ($q) use ($doctorId, $today) {
-                $q->where('doctor_id', $doctorId)
-                  ->whereDate('appointment_date', $today);
+            ->whereHas('appointment', function ($q) use ($doctorId) {
+                $q->where('doctor_id', $doctorId);
             })->where('status', 'waiting')->get();
 
         foreach ($remainingTickets as $remTicket) {
@@ -522,17 +654,55 @@ class DoctorDashboardController extends Controller
 
         $prescription = null;
         if ($request->filled('diagnosis')) {
-            $prescription = Prescription::create([
-                'appointment_id' => $appointment->id,
-                'patient_id' => $appointment->patient_id,
-                'doctor_id' => $appointment->doctor_id,
-                'prescription_code' => 'RX-' . rand(100000, 999999),
-                'diagnosis' => $request->input('diagnosis'),
-                'doctor_notes' => $request->input('notes'),
-                'medications' => $request->input('medications', []),
-                'is_dispensed' => false,
-            ]);
+            $rawMeds = $request->input('medications', []);
+            $sanitizedMeds = is_array($rawMeds)
+                ? collect($rawMeds)
+                    ->filter(fn ($m) => is_array($m) ? !empty(trim((string) ($m['name'] ?? ''))) : !empty(trim((string) $m)))
+                    ->map(fn ($m) => is_array($m) ? [
+                        'name' => trim((string) ($m['name'] ?? '')),
+                        'dose' => trim((string) ($m['dose'] ?? $m['dosage'] ?? '')),
+                        'frequency' => trim((string) ($m['frequency'] ?? '')),
+                        'duration' => trim((string) ($m['duration'] ?? '')),
+                        'instructions' => trim((string) ($m['instructions'] ?? $m['notes'] ?? '')),
+                    ] : ['name' => trim((string) $m), 'dose' => '', 'frequency' => '', 'duration' => '', 'instructions' => ''])
+                    ->values()
+                    ->all()
+                : [];
+
+            $prescription = Prescription::updateOrCreate(
+                ['appointment_id' => $appointment->id],
+                [
+                    'patient_id' => $appointment->patient_id,
+                    'doctor_id' => $appointment->doctor_id,
+                    'prescription_code' => 'RX-' . rand(100000, 999999),
+                    'diagnosis' => $request->input('diagnosis'),
+                    'doctor_notes' => $request->input('notes'),
+                    'medications' => $sanitizedMeds,
+                    'is_dispensed' => false,
+                ]
+            );
         }
+
+        $appointment->loadMissing(['doctor.user', 'doctor.specialty', 'patient']);
+        $docModel = $appointment->doctor;
+        $facilityId = (int) ($appointment->facility_id ?: $docModel?->clinic_id ?: 0);
+        $doctorName = $docModel?->user?->name ?? 'الطبيب';
+        $patientName = $appointment->patient?->name ?? 'المريض';
+        $ticketNum = $appointment->queueTicket?->ticket_number ?? 1;
+
+        // Push live completion event to facility dashboard and waiting rooms
+        self::pushFacilityLiveEvent($facilityId, [
+            'id' => 'completed_' . $appointment->id . '_' . Carbon::now()->getTimestampMs(),
+            'type' => 'consultation_completed',
+            'doctor_id' => $appointment->doctor_id,
+            'doctor_name' => $doctorName,
+            'specialty_name' => $docModel?->specialty?->name_ar ?? 'العيادة',
+            'patient_name' => $patientName,
+            'ticket_number' => $ticketNum,
+            'booking_reference' => $appointment->booking_reference,
+            'appointment_id' => $appointment->id,
+            'message' => "أنهى {$doctorName} الكشف الطبي للمريض ({$patientName}) - تذكرة رقم #{$ticketNum}.",
+        ]);
 
         // Send WhatsApp notification (Template 6: Stage 3 Consultation Completed & Prescription)
         app(\App\Services\GupshupWhatsAppService::class)->notifyConsultationCompleted($appointment, $prescription);
@@ -576,15 +746,74 @@ class DoctorDashboardController extends Controller
         
         $appointment->confirmFinishConsultation($user->id);
 
-        $prescription = Prescription::create([
-            'appointment_id' => $appointment->id,
-            'patient_id' => $appointment->patient_id,
+        $rawMeds = $request->input('medications', []);
+        $sanitizedMeds = is_array($rawMeds)
+            ? collect($rawMeds)
+                ->filter(function ($m) {
+                    if (is_array($m)) {
+                        return !empty(trim((string) ($m['name'] ?? '')));
+                    }
+                    return !empty(trim((string) $m));
+                })
+                ->map(function ($m) {
+                    if (is_array($m)) {
+                        return [
+                            'name' => trim((string) ($m['name'] ?? '')),
+                            'dose' => trim((string) ($m['dose'] ?? $m['dosage'] ?? '')),
+                            'frequency' => trim((string) ($m['frequency'] ?? '')),
+                            'duration' => trim((string) ($m['duration'] ?? '')),
+                            'instructions' => trim((string) ($m['instructions'] ?? $m['notes'] ?? '')),
+                        ];
+                    }
+                    return [
+                        'name' => trim((string) $m),
+                        'dose' => '',
+                        'frequency' => '',
+                        'duration' => '',
+                        'instructions' => '',
+                    ];
+                })
+                ->values()
+                ->all()
+            : [];
+
+        $prescription = Prescription::updateOrCreate(
+            ['appointment_id' => $appointment->id],
+            [
+                'patient_id' => $appointment->patient_id,
+                'doctor_id' => $appointment->doctor_id,
+                'prescription_code' => 'RX-' . rand(100000, 999999),
+                'diagnosis' => $validated['diagnosis'],
+                'doctor_notes' => $validated['notes'] ?? null,
+                'medications' => $sanitizedMeds,
+                'is_dispensed' => false,
+            ]
+        );
+
+        $appointment->loadMissing(['doctor.user', 'doctor.specialty', 'patient']);
+        $docModel = $appointment->doctor;
+        $facilityId = (int) ($appointment->facility_id ?: $docModel?->clinic_id ?: 0);
+        $doctorName = $docModel?->user?->name ?? 'الطبيب';
+        $patientName = $appointment->patient?->name ?? 'المريض';
+        $ticketNum = $appointment->queueTicket?->ticket_number ?? 1;
+
+        $hasMedications = count($sanitizedMeds) > 0;
+        $eventMsg = $hasMedications
+            ? "أنهى {$doctorName} الكشف الطبي للمريض ({$patientName}) - تذكرة رقم #{$ticketNum} وأصدر الوصفة الطبية."
+            : "أنهى {$doctorName} الكشف الطبي للمريض ({$patientName}) - تذكرة رقم #{$ticketNum} (استشارة سريرية).";
+
+        // Push live completion event to facility dashboard and waiting rooms
+        self::pushFacilityLiveEvent($facilityId, [
+            'id' => 'completed_' . $appointment->id . '_' . Carbon::now()->getTimestampMs(),
+            'type' => 'consultation_completed',
             'doctor_id' => $appointment->doctor_id,
-            'prescription_code' => 'RX-' . rand(100000, 999999),
-            'diagnosis' => $validated['diagnosis'],
-            'doctor_notes' => $validated['notes'] ?? null,
-            'medications' => $validated['medications'] ?? [],
-            'is_dispensed' => false,
+            'doctor_name' => $doctorName,
+            'specialty_name' => $docModel?->specialty?->name_ar ?? 'العيادة',
+            'patient_name' => $patientName,
+            'ticket_number' => $ticketNum,
+            'booking_reference' => $appointment->booking_reference,
+            'appointment_id' => $appointment->id,
+            'message' => $eventMsg,
         ]);
 
         // Send WhatsApp notification (Template 6: Stage 3 Consultation Completed & Prescription)

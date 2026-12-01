@@ -11,10 +11,12 @@ use App\Models\QueueTicket;
 use App\Models\RoleAssignment;
 use App\Models\Specialty;
 use App\Models\User;
+use App\Services\OverviewAnalyticsService;
 use App\Services\ScopeResolver;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -23,7 +25,7 @@ use Inertia\Response;
 
 class FacilityDashboardController extends Controller
 {
-    private function getFacilityData(Request $request, string $section = 'all'): array
+    private function getFacilityData(Request $request, string $section = 'all', ?string $forcedDateFilter = null): array
     {
         $user = $request->user();
         if (!$user->isSuperAdmin() && !$user->isGroupAdmin() && !$user->isFacilityAdmin() && !$user->isReceptionist()) {
@@ -46,9 +48,10 @@ class FacilityDashboardController extends Controller
             abort(404, 'لا توجد منشأة طبية مرتبطة بحسابك.');
         }
 
+        Appointment::syncPastAppointments();
         $today = Carbon::today();
         $needsDoctors = in_array($section, ['all', 'index', 'doctors', 'specialties', 'appointments'], true);
-        $needsTodayAppointments = in_array($section, ['all', 'index', 'appointments'], true);
+        $needsTodayAppointments = in_array($section, ['all', 'index', 'queue', 'appointments'], true);
         $needsAllAppointments = in_array($section, ['all', 'appointments'], true);
         $needsAvailableDoctors = in_array($section, ['all', 'doctors'], true);
         $needsAllSpecialties = in_array($section, ['all', 'doctors', 'specialties'], true);
@@ -77,39 +80,54 @@ class FacilityDashboardController extends Controller
                 });
         }
 
-        $dateParam = $request->input('date') ?? $request->query('date');
+        $dateParam = $forcedDateFilter ?? $request->input('date') ?? $request->query('date');
         $isAllDates = $dateParam === 'all';
+        $isTodayOnly = $dateParam === 'today' || $dateParam === $today->toDateString();
+        $isActiveOnly = (empty($dateParam) || $dateParam === 'active') && !$isTodayOnly && !$isAllDates;
         $filterDate = null;
 
-        if (!$isAllDates && !empty($dateParam)) {
+        if (!$isAllDates && !$isActiveOnly && !$isTodayOnly && !empty($dateParam)) {
             try {
                 $filterDate = Carbon::parse($dateParam)->toDateString();
             } catch (\Throwable $e) {
-                $filterDate = $today->toDateString();
+                $isActiveOnly = true;
             }
-        } elseif (!$isAllDates) {
+        } elseif ($isTodayOnly) {
             $filterDate = $today->toDateString();
         }
 
         $todayAppointments = collect();
         if ($needsTodayAppointments) {
             $appointmentsQuery = Appointment::where('facility_id', $primaryFacility->id)
-                ->with(['patient', 'doctor.user', 'doctor.specialty', 'queueTicket']);
+                ->with(['patient', 'doctor.user', 'doctor.specialty', 'queueTicket', 'prescription']);
 
-            if (!$isAllDates && $filterDate) {
-                $appointmentsQuery->whereDate('appointment_date', $filterDate);
+            if ($isActiveOnly) {
+                // Show all active/unfinished appointments (today + upcoming, plus today's completed for review)
+                $appointmentsQuery->where(function ($q) use ($today) {
+                    $q->where(function ($activeQ) use ($today) {
+                        $activeQ->whereDate('appointment_date', '>=', $today)
+                                ->whereIn('status', ['booked', 'confirmed', 'waiting', 'in_consultation']);
+                    })->orWhere(function ($todayQ) use ($today) {
+                        $todayQ->whereDate('appointment_date', $today);
+                    });
+                })->orderBy('appointment_date')
+                  ->orderBy('appointment_time');
+            } elseif (!$isAllDates && $filterDate) {
+                $appointmentsQuery->whereDate('appointment_date', $filterDate)
+                    ->orderBy('appointment_date')
+                    ->orderBy('appointment_time');
+            } else {
+                $appointmentsQuery->orderByDesc('appointment_date')
+                    ->orderByDesc('appointment_time');
             }
 
-            $todayAppointments = $appointmentsQuery
-                ->orderBy('appointment_date')
-                ->orderBy('appointment_time')
-                ->get();
+            $todayAppointments = $appointmentsQuery->get();
         }
 
         $allAppointments = collect();
         if ($needsAllAppointments) {
             $allAppointments = Appointment::where('facility_id', $primaryFacility->id)
-                ->with(['patient', 'doctor.user', 'queueTicket'])
+                ->with(['patient', 'doctor.user', 'queueTicket', 'prescription'])
                 ->orderByDesc('appointment_date')
                 ->orderByDesc('appointment_time')
                 ->take(100)
@@ -117,7 +135,7 @@ class FacilityDashboardController extends Controller
         }
 
         $allSpecialties = $needsAllSpecialties
-            ? Specialty::orderBy('id')->get()->unique('name_ar')->values()
+            ? Cache::remember('specialties_unique_all', 3600, fn () => Specialty::orderBy('id')->get()->unique('name_ar')->values())
             : collect();
 
         $facilitySettings = is_array($primaryFacility->settings) ? $primaryFacility->settings : [];
@@ -139,9 +157,10 @@ class FacilityDashboardController extends Controller
                 ->get();
         }
 
-        // Fast aggregated SQL metrics for today's status
+        // Fast aggregated SQL metrics for filtered date or today's status
+        $statusCountsTargetDate = (!$isAllDates && $filterDate) ? $filterDate : $today->toDateString();
         $todayStatusCounts = Appointment::where('facility_id', $primaryFacility->id)
-            ->whereDate('appointment_date', $today)
+            ->whereDate('appointment_date', $statusCountsTargetDate)
             ->selectRaw("
                 COUNT(*) as total_today,
                 SUM(CASE WHEN status = 'waiting' THEN 1 ELSE 0 END) as waiting_count,
@@ -151,6 +170,18 @@ class FacilityDashboardController extends Controller
                 SUM(CASE WHEN payment_method = 'insurance' THEN 1 ELSE 0 END) as insurance_count
             ")
             ->first();
+
+        // Total active/unfinished bookings (today and upcoming)
+        $activeUnfinishedCount = Appointment::where('facility_id', $primaryFacility->id)
+            ->where(function ($q) use ($today) {
+                $q->where(function ($activeQ) use ($today) {
+                    $activeQ->whereDate('appointment_date', '>=', $today)
+                            ->whereIn('status', ['booked', 'confirmed', 'waiting', 'in_consultation']);
+                })->orWhere(function ($todayQ) use ($today) {
+                    $todayQ->whereDate('appointment_date', $today);
+                });
+            })
+            ->count();
 
         $receptionists = collect();
         $availableUsers = collect();
@@ -177,12 +208,21 @@ class FacilityDashboardController extends Controller
                 });
 
             $assignedUserIds = $receptionists->pluck('user_id')->filter()->all();
-            $availableUsers = User::select('id', 'name', 'email', 'phone')
+            $userSearch = $request->query('user_search');
+            $availableUsersQuery = User::select('id', 'name', 'email', 'phone')
                 ->where('role', '!=', 'admin')
                 ->whereNotIn('id', $assignedUserIds)
-                ->orderBy('name')
-                ->take(100)
-                ->get();
+                ->orderBy('name');
+
+            if ($userSearch) {
+                $availableUsersQuery->where(function ($q) use ($userSearch) {
+                    $q->where('name', 'like', "%{$userSearch}%")
+                      ->orWhere('phone', 'like', "%{$userSearch}%")
+                      ->orWhere('email', 'like', "%{$userSearch}%");
+                });
+            }
+
+            $availableUsers = $availableUsersQuery->take(50)->get();
         }
 
         $receptionistsCount = $needsReceptionists
@@ -203,6 +243,7 @@ class FacilityDashboardController extends Controller
             'notArrivedCount' => (int) ($todayStatusCounts->not_arrived_count ?? 0),
             'insuranceCount' => (int) ($todayStatusCounts->insurance_count ?? 0),
             'receptionistsCount' => $receptionistsCount,
+            'activeCount' => $activeUnfinishedCount,
         ];
 
         return [
@@ -215,7 +256,7 @@ class FacilityDashboardController extends Controller
             'availableDoctors' => $availableDoctors,
             'todayAppointments' => $todayAppointments,
             'allAppointments' => $allAppointments,
-            'selectedDateFilter' => $isAllDates ? 'all' : ($filterDate ?? $today->toDateString()),
+            'selectedDateFilter' => $isAllDates ? 'all' : ($isActiveOnly ? 'active' : ($filterDate ?? 'active')),
             'todayDate' => $today->toDateString(),
             'receptionists' => $receptionists,
             'availableUsers' => $availableUsers,
@@ -223,26 +264,109 @@ class FacilityDashboardController extends Controller
         ];
     }
 
-    public function index(Request $request): Response
+    private function renderDashboard(Request $request, ?string $forcedDateFilter = null): Response
     {
-        $data = $this->getFacilityData($request, 'index');
+        $data = $this->getFacilityData($request, 'index', $forcedDateFilter);
         $facilityId = $data['facility']->id;
         $data['initialLiveEvents'] = \Illuminate\Support\Facades\Cache::get("facility_live_events_{$facilityId}", []);
         return Inertia::render('facility/dashboard', $data);
     }
 
-    public function liveSync(Request $request): \Illuminate\Http\JsonResponse
+    private function jsonQueueResponse(Request $request, ?string $forcedDateFilter = null): \Illuminate\Http\JsonResponse
     {
-        $data = $this->getFacilityData($request, 'index');
+        $data = $this->getFacilityData($request, 'queue', $forcedDateFilter);
         $facilityId = $data['facility']->id;
         $events = \Illuminate\Support\Facades\Cache::get("facility_live_events_{$facilityId}", []);
 
         return response()->json([
+            'filter' => $data['selectedDateFilter'],
+            'todayDate' => $data['todayDate'],
             'metrics' => $data['metrics'],
             'todayAppointments' => $data['todayAppointments'],
             'events' => is_array($events) ? $events : [],
             'serverTime' => Carbon::now()->format('h:i:s A'),
         ]);
+    }
+
+    public function overview(Request $request, OverviewAnalyticsService $analytics): Response
+    {
+        $data = $this->getFacilityData($request, 'minimal');
+        $range = $analytics->normalizeRange($request->query('range', 'all'));
+        $overview = $analytics->buildFacilityOverview(
+            $data['facility'],
+            $range,
+            (bool) $data['canManageFacility']
+        );
+
+        return Inertia::render('facility/overview', [
+            'facility' => $data['facility'],
+            'metrics' => $data['metrics'],
+            'canManageFacility' => $data['canManageFacility'],
+            'overview' => $overview,
+        ]);
+    }
+
+    public function overviewData(Request $request, OverviewAnalyticsService $analytics): \Illuminate\Http\JsonResponse
+    {
+        $data = $this->getFacilityData($request, 'minimal');
+        $range = $analytics->normalizeRange($request->query('range', 'all'));
+        $overview = $analytics->buildFacilityOverview(
+            $data['facility'],
+            $range,
+            (bool) $data['canManageFacility']
+        );
+
+        return response()->json($overview);
+    }
+
+    public function index(Request $request): Response
+    {
+        return $this->renderDashboard($request);
+    }
+
+    public function indexActive(Request $request): Response
+    {
+        return $this->renderDashboard($request, 'active');
+    }
+
+    public function indexToday(Request $request): Response
+    {
+        return $this->renderDashboard($request, 'today');
+    }
+
+    public function indexAll(Request $request): Response
+    {
+        return $this->renderDashboard($request, 'all');
+    }
+
+    public function indexByDate(Request $request, string $date): Response
+    {
+        return $this->renderDashboard($request, $date);
+    }
+
+    public function queueActive(Request $request): \Illuminate\Http\JsonResponse
+    {
+        return $this->jsonQueueResponse($request, 'active');
+    }
+
+    public function queueToday(Request $request): \Illuminate\Http\JsonResponse
+    {
+        return $this->jsonQueueResponse($request, 'today');
+    }
+
+    public function queueAll(Request $request): \Illuminate\Http\JsonResponse
+    {
+        return $this->jsonQueueResponse($request, 'all');
+    }
+
+    public function queueByDate(Request $request, string $date): \Illuminate\Http\JsonResponse
+    {
+        return $this->jsonQueueResponse($request, $date);
+    }
+
+    public function liveSync(Request $request): \Illuminate\Http\JsonResponse
+    {
+        return $this->jsonQueueResponse($request);
     }
 
     public function doctors(Request $request): Response
@@ -306,7 +430,14 @@ class FacilityDashboardController extends Controller
 
     public function apiDocs(Request $request): Response
     {
+        $user = $request->user();
         $data = $this->getFacilityData($request, 'minimal');
+        $resolver = new ScopeResolver();
+
+        if (! $resolver->canManageFacility($user, $data['facility']->id)) {
+            abort(403, 'غير مصرح لموظف الاستقبال بالوصول إلى دليل ومواصفات الـ API.');
+        }
+
         return Inertia::render('facility/api-docs', $data);
     }
 
@@ -720,6 +851,17 @@ class FacilityDashboardController extends Controller
 
         $appointment->confirmBooking($user->id);
 
+        DoctorDashboardController::pushFacilityLiveEvent($facilityId, [
+            'id' => 'booking_' . $appointment->id . '_' . Carbon::now()->getTimestampMs(),
+            'type' => 'booking_confirmed',
+            'doctor_id' => $appointment->doctor_id,
+            'patient_name' => $appointment->patient?->name ?? 'المريض',
+            'ticket_number' => $appointment->queueTicket?->ticket_number ?? 1,
+            'booking_reference' => $appointment->booking_reference,
+            'appointment_id' => $appointment->id,
+            'message' => "تم تأكيد حجز المريض ({$appointment->patient?->name}) بواسطة الإدارة.",
+        ]);
+
         // Send WhatsApp notification (Template 2: Stage 1 Booking Confirmed)
         app(\App\Services\GupshupWhatsAppService::class)->notifyBookingConfirmed($appointment);
 
@@ -730,10 +872,18 @@ class FacilityDashboardController extends Controller
     {
         $user = $request->user();
         $resolver = new ScopeResolver();
-        $facilityId = $appointment->facility_id ?? 0;
+        $facilityId = $appointment->facility_id ?? $appointment->doctor?->clinic_id ?? 0;
+
+        $canManage = $user->role === 'admin'
+            || ($facilityId && ($resolver->canManageFacility($user, $facilityId) || $user->isReceptionist($facilityId)))
+            || ($user->doctorProfile && $user->doctorProfile->id === $appointment->doctor_id);
+
+        if (!$canManage) {
+            abort(403, 'غير مصرح لك بتعديل حالة مواعيد هذه المنشأة.');
+        }
 
         $validated = $request->validate([
-            'status' => 'required|in:booked,confirmed,waiting,in_consultation,completed,cancelled',
+            'status' => 'required|in:booked,confirmed,waiting,in_consultation,completed,cancelled,no_show',
         ]);
 
         $status = $validated['status'];
@@ -748,6 +898,16 @@ class FacilityDashboardController extends Controller
                 abort(403, 'تأكيد الحجز من صلاحيات موظفي الاستقبال وإدارة المنشأة.');
             }
             $appointment->confirmBooking($user->id);
+            DoctorDashboardController::pushFacilityLiveEvent($facilityId, [
+                'id' => 'booking_' . $appointment->id . '_' . Carbon::now()->getTimestampMs(),
+                'type' => 'booking_confirmed',
+                'doctor_id' => $appointment->doctor_id,
+                'patient_name' => $appointment->patient?->name ?? 'المريض',
+                'ticket_number' => $appointment->queueTicket?->ticket_number ?? 1,
+                'booking_reference' => $appointment->booking_reference,
+                'appointment_id' => $appointment->id,
+                'message' => "تم تأكيد حجز المريض ({$appointment->patient?->name}) بواسطة الإدارة.",
+            ]);
             $gupshup->notifyBookingConfirmed($appointment);
         } elseif ($status === 'waiting') {
             $canCheckIn = $user->role === 'admin'
@@ -757,6 +917,16 @@ class FacilityDashboardController extends Controller
                 abort(403, 'تأكيد الحضور (المرحلة 2) من صلاحيات موظف الاستقبال أو الإدارة.');
             }
             $appointment->confirmArrival($user->id);
+            DoctorDashboardController::pushFacilityLiveEvent($facilityId, [
+                'id' => 'arrival_' . $appointment->id . '_' . Carbon::now()->getTimestampMs(),
+                'type' => 'patient_arrival',
+                'doctor_id' => $appointment->doctor_id,
+                'patient_name' => $appointment->patient?->name ?? 'المريض',
+                'ticket_number' => $appointment->queueTicket?->ticket_number ?? 1,
+                'booking_reference' => $appointment->booking_reference,
+                'appointment_id' => $appointment->id,
+                'message' => "حضر المريض ({$appointment->patient?->name}) إلى صالة الانتظار وهو جاهز للاستدعاء الآن.",
+            ]);
             $gupshup->notifyArrivalConfirmed($appointment);
         } elseif ($status === 'completed') {
             $canComplete = $user->role === 'admin'
@@ -767,6 +937,16 @@ class FacilityDashboardController extends Controller
                 abort(403, 'إنهاء الكشف الطبي (المرحلة 3) خاص بالطبيب المعالج فقط.');
             }
             $appointment->confirmFinishConsultation($user->id);
+            DoctorDashboardController::pushFacilityLiveEvent($facilityId, [
+                'id' => 'completed_' . $appointment->id . '_' . Carbon::now()->getTimestampMs(),
+                'type' => 'consultation_completed',
+                'doctor_id' => $appointment->doctor_id,
+                'patient_name' => $appointment->patient?->name ?? 'المريض',
+                'ticket_number' => $appointment->queueTicket?->ticket_number ?? 1,
+                'booking_reference' => $appointment->booking_reference,
+                'appointment_id' => $appointment->id,
+                'message' => "تم إنهاء الكشف الطبي للمريض ({$appointment->patient?->name}).",
+            ]);
             $gupshup->notifyConsultationCompleted($appointment);
         } else {
             $appointment->update(['status' => $status]);
@@ -774,15 +954,37 @@ class FacilityDashboardController extends Controller
             if ($ticket) {
                 if ($status === 'in_consultation') {
                     $ticket->update(['status' => 'examining', 'started_at' => Carbon::now()]);
-                } elseif ($status === 'cancelled') {
+                } elseif (in_array($status, ['cancelled', 'no_show'])) {
                     $ticket->update(['status' => 'cancelled']);
                 }
             }
 
             if ($status === 'in_consultation') {
+                DoctorDashboardController::pushFacilityLiveEvent($facilityId, [
+                    'id' => 'call_' . $appointment->id . '_' . Carbon::now()->getTimestampMs(),
+                    'type' => 'call_next',
+                    'doctor_id' => $appointment->doctor_id,
+                    'patient_name' => $appointment->patient?->name ?? 'المريض',
+                    'ticket_number' => $ticket?->ticket_number ?? 1,
+                    'booking_reference' => $appointment->booking_reference,
+                    'appointment_id' => $appointment->id,
+                    'message' => "المريض ({$appointment->patient?->name}) داخل غرفة الفحص السريري الآن.",
+                ]);
                 $gupshup->notifyPatientCalled($appointment);
-            } elseif ($status === 'cancelled') {
-                $gupshup->notifyAppointmentCancelled($appointment);
+            } elseif ($status === 'cancelled' || $status === 'no_show') {
+                DoctorDashboardController::pushFacilityLiveEvent($facilityId, [
+                    'id' => 'cancel_' . $appointment->id . '_' . Carbon::now()->getTimestampMs(),
+                    'type' => 'appointment_cancelled',
+                    'doctor_id' => $appointment->doctor_id,
+                    'patient_name' => $appointment->patient?->name ?? 'المريض',
+                    'ticket_number' => $ticket?->ticket_number ?? 1,
+                    'booking_reference' => $appointment->booking_reference,
+                    'appointment_id' => $appointment->id,
+                    'message' => $status === 'no_show' ? "تم تسجيل غياب المريض ({$appointment->patient?->name})." : "تم إلغاء موعد المريض ({$appointment->patient?->name}).",
+                ]);
+                if ($status === 'cancelled') {
+                    $gupshup->notifyAppointmentCancelled($appointment);
+                }
             }
         }
 
@@ -792,7 +994,8 @@ class FacilityDashboardController extends Controller
             'waiting' => 'حضر بالاستقبال (في الانتظار)',
             'in_consultation' => 'داخل العيادة مع الطبيب',
             'completed' => 'مكتمل (أنهى وغادر)',
-            'cancelled' => 'غائب / ملغي',
+            'cancelled' => 'ملغي',
+            'no_show' => 'لم يحضر (غائب / منتهي)',
         ];
 
         return back()->with('success', "تم تحديث حالة المريض ({$appointment->patient?->name}) إلى: " . ($statusLabels[$status] ?? $status));
@@ -800,6 +1003,17 @@ class FacilityDashboardController extends Controller
 
     public function updatePayment(Request $request, Appointment $appointment): RedirectResponse
     {
+        $user = $request->user();
+        $resolver = new ScopeResolver();
+        $facilityId = $appointment->facility_id ?? $appointment->doctor?->clinic_id ?? 0;
+
+        $canUpdatePayment = $user->role === 'admin'
+            || ($facilityId && ($resolver->canManageFacility($user, $facilityId) || $user->isReceptionist($facilityId)));
+
+        if (!$canUpdatePayment) {
+            abort(403, 'تحديث وتسجيل المدفوعات من صلاحيات إدارة المنشأة أو موظف الاستقبال فقط.');
+        }
+
         $validated = $request->validate([
             'payment_status' => 'nullable|in:paid,pending,refunded,pending_verification',
             'payment_method' => 'nullable|in:cash,pos,card,insurance',
@@ -853,6 +1067,17 @@ class FacilityDashboardController extends Controller
 
         $appointment->confirmArrival($user->id);
 
+        DoctorDashboardController::pushFacilityLiveEvent($facilityId, [
+            'id' => 'arrival_' . $appointment->id . '_' . Carbon::now()->getTimestampMs(),
+            'type' => 'patient_arrival',
+            'doctor_id' => $appointment->doctor_id,
+            'patient_name' => $appointment->patient?->name ?? 'المريض',
+            'ticket_number' => $appointment->queueTicket?->ticket_number ?? 1,
+            'booking_reference' => $appointment->booking_reference,
+            'appointment_id' => $appointment->id,
+            'message' => "حضر المريض ({$appointment->patient?->name}) إلى صالة الانتظار وهو جاهز للاستدعاء الآن.",
+        ]);
+
         // Send WhatsApp notification (Template 3: Stage 2 Arrival Confirmed & Ticket)
         app(\App\Services\GupshupWhatsAppService::class)->notifyArrivalConfirmed($appointment);
 
@@ -861,6 +1086,18 @@ class FacilityDashboardController extends Controller
 
     public function markNoShow(Request $request, Appointment $appointment): RedirectResponse
     {
+        $user = $request->user();
+        $resolver = new ScopeResolver();
+        $facilityId = $appointment->facility_id ?? $appointment->doctor?->clinic_id ?? 0;
+
+        $canMarkNoShow = $user->role === 'admin'
+            || ($facilityId && ($resolver->canManageFacility($user, $facilityId) || $user->isReceptionist($facilityId)))
+            || ($user->doctorProfile && $user->doctorProfile->id === $appointment->doctor_id);
+
+        if (!$canMarkNoShow) {
+            abort(403, 'تسجيل عدم الحضور من صلاحيات موظف الاستقبال أو إدارة المنشأة أو الطبيب المعالج.');
+        }
+
         $appointment->update(['status' => 'cancelled']);
         if ($appointment->queueTicket) {
             $appointment->queueTicket->update(['status' => 'cancelled']);
@@ -894,7 +1131,7 @@ class FacilityDashboardController extends Controller
             ['phone' => $validated['patient_phone']],
             [
                 'name' => $validated['patient_name'],
-                'email' => 'walkin_' . Str::random(8) . '@tebiby.com',
+                'email' => 'walkin_' . Str::random(8) . '@nasaq-khaffaq.com',
                 'password' => Hash::make(Str::random(12)),
                 'role' => 'patient',
                 'national_id' => $validated['patient_national_id'] ?? null,

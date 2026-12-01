@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
-import { Link, router } from '@inertiajs/react';
-import { Clock, UserCheck, CalendarCheck2, Calendar } from 'lucide-react';
+import { Link } from '@inertiajs/react';
+import { Clock, UserCheck, CalendarCheck2, Calendar, Sparkles, Loader2 } from 'lucide-react';
 import {
     CustomSelect,
     SearchBox,
@@ -9,6 +9,7 @@ import {
     SectionHeader,
 } from '@/components/common';
 import { ReceptionAppointment, ReceptionDoctor, ReceptionSpecialtyItem } from './types';
+import { formatArabicFullDate, formatArabicDayOfWeek } from '@/lib/utils';
 
 interface ReceptionQueueToolbarProps {
     canManageStaff: boolean;
@@ -16,6 +17,8 @@ interface ReceptionQueueToolbarProps {
     filteredCount: number;
     totalAppointmentsCount: number;
     selectedDateFilter: string;
+    onSelectDateFilter: (filter: string) => void;
+    isLoadingTab?: boolean;
     todayDate: string;
     searchQuery: string;
     onSearchChange: (val: string) => void;
@@ -36,6 +39,8 @@ export const ReceptionQueueToolbar: React.FC<ReceptionQueueToolbarProps> = React
     filteredCount,
     totalAppointmentsCount,
     selectedDateFilter,
+    onSelectDateFilter,
+    isLoadingTab = false,
     todayDate,
     searchQuery,
     onSearchChange,
@@ -98,8 +103,11 @@ export const ReceptionQueueToolbar: React.FC<ReceptionQueueToolbarProps> = React
         [specialties]
     );
 
-    const isTodaySelected =
-        selectedDateFilter !== 'all' && (selectedDateFilter === todayDate || !selectedDateFilter);
+    const isTodaySelected = selectedDateFilter === todayDate || selectedDateFilter === 'today';
+    const isAllSelected = selectedDateFilter === 'all';
+    const isActiveSelected = selectedDateFilter === 'active' || (!selectedDateFilter && !isAllSelected && !isTodaySelected);
+    const todayDayName = formatArabicDayOfWeek(todayDate);
+    const todayFullDateText = formatArabicFullDate(todayDate);
 
     return (
         <div className="flex flex-col gap-4 mb-6">
@@ -142,33 +150,69 @@ export const ReceptionQueueToolbar: React.FC<ReceptionQueueToolbarProps> = React
                 <div className="flex flex-wrap items-center gap-2">
                     <AppButton
                         size="sm"
-                        variant={isTodaySelected ? 'primary' : 'outline'}
-                        icon={<Clock className="w-3.5 h-3.5" />}
-                        onClick={() =>
-                            router.get(
-                                '/facility/dashboard',
-                                { date: todayDate },
-                                { preserveState: true, preserveScroll: true }
+                        variant={isActiveSelected ? 'primary' : 'outline'}
+                        icon={
+                            isLoadingTab && isActiveSelected ? (
+                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            ) : (
+                                <Sparkles className="w-3.5 h-3.5" />
                             )
                         }
+                        onClick={() => onSelectDateFilter('active')}
                     >
-                        حالات اليوم المباشرة
+                        الحجوزات النشطة (التي لم تنتهِ)
                     </AppButton>
 
                     <AppButton
                         size="sm"
-                        variant={selectedDateFilter === 'all' ? 'primary' : 'outline'}
-                        icon={<CalendarCheck2 className="w-3.5 h-3.5" />}
-                        onClick={() =>
-                            router.get(
-                                '/facility/dashboard',
-                                { date: 'all' },
-                                { preserveState: true, preserveScroll: true }
+                        variant={isTodaySelected ? 'primary' : 'outline'}
+                        icon={
+                            isLoadingTab && isTodaySelected ? (
+                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            ) : (
+                                <Clock className="w-3.5 h-3.5" />
                             )
                         }
+                        onClick={() => onSelectDateFilter('today')}
+                    >
+                        مواعيد اليوم فقط {todayDayName ? `(${todayDayName})` : ''}
+                    </AppButton>
+
+                    <AppButton
+                        size="sm"
+                        variant={isAllSelected ? 'primary' : 'outline'}
+                        icon={
+                            isLoadingTab && isAllSelected ? (
+                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            ) : (
+                                <CalendarCheck2 className="w-3.5 h-3.5" />
+                            )
+                        }
+                        onClick={() => onSelectDateFilter('all')}
                     >
                         كافة المواعيد والتواريخ
                     </AppButton>
+
+                    {isActiveSelected && (
+                        <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-50 border border-blue-200 text-[#005ab5] text-xs font-bold shadow-2xs">
+                            <Sparkles className="w-3.5 h-3.5 text-[#005ab5] shrink-0" />
+                            <span>عرض كافة المواعيد القادمة والنشطة (من اليوم فصاعداً)</span>
+                        </div>
+                    )}
+
+                    {isTodaySelected && (
+                        <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/90 border border-blue-200 text-[#005ab5] text-xs font-bold shadow-2xs">
+                            <Calendar className="w-3.5 h-3.5 text-[#005ab5] shrink-0" />
+                            <span>مواعيد اليوم فقط: {todayFullDateText}</span>
+                        </div>
+                    )}
+
+                    {!isAllSelected && !isActiveSelected && !isTodaySelected && selectedDateFilter && (
+                        <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs font-bold shadow-2xs">
+                            <Calendar className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                            <span>عرض تاريخ: {formatArabicFullDate(selectedDateFilter)}</span>
+                        </div>
+                    )}
                 </div>
 
                 <div className="flex items-center gap-2 bg-white px-3 py-1.5 rounded-xl border border-slate-200 shadow-2xs">
@@ -176,14 +220,16 @@ export const ReceptionQueueToolbar: React.FC<ReceptionQueueToolbarProps> = React
                     <span className="text-[11px] font-bold text-slate-600">تاريخ مخصص:</span>
                     <input
                         type="date"
-                        value={selectedDateFilter !== 'all' ? selectedDateFilter : ''}
+                        value={
+                            !isAllSelected && !isActiveSelected
+                                ? isTodaySelected
+                                    ? todayDate
+                                    : selectedDateFilter
+                                : ''
+                        }
                         onChange={(e) => {
                             if (e.target.value) {
-                                router.get(
-                                    '/facility/dashboard',
-                                    { date: e.target.value },
-                                    { preserveState: true, preserveScroll: true }
-                                );
+                                onSelectDateFilter(e.target.value);
                             }
                         }}
                         className="text-xs font-bold bg-transparent border-0 focus:ring-0 p-0 text-slate-800 cursor-pointer"

@@ -12,9 +12,12 @@ use App\Models\Group;
 use App\Models\RoleAssignment;
 use App\Models\Specialty;
 use App\Models\User;
+use App\Services\AdminPlatformAnalyticsService;
 use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
@@ -22,98 +25,44 @@ use Inertia\Response;
 
 class AdminDashboardController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(Request $request, AdminPlatformAnalyticsService $analyticsService): Response
     {
-        return $this->analytics($request);
+        return $this->analytics($request, $analyticsService);
     }
 
     /**
-     * 1. تحليلات النمو والأداء (الرئيسية)
+     * 1. تحليلات النمو والأداء (الرئيسية — بيانات حقيقية شاملة للمنصة)
      * URL: /admin/analytics
      */
-    public function analytics(Request $request): Response
+    public function analytics(Request $request, AdminPlatformAnalyticsService $analyticsService): Response
     {
-        $totalBookings = Appointment::count();
-        $completedBookings = Appointment::whereIn('status', ['completed', 'in_consultation', 'confirmed'])->count();
-        $activeHospitalsCount = Clinic::where('is_active', true)->count();
-        $activeDoctorsCount = DoctorProfile::where('is_available_today', true)->count();
-
-        $totalHospitals = Clinic::count();
-        $totalDoctors = DoctorProfile::count();
-        $verifiedHospitals = Clinic::where('is_verified', true)->count();
-        $verifiedDoctors = DoctorProfile::where('is_available_today', true)->count();
-
-        $complianceRate = ($totalHospitals > 0 && $totalDoctors > 0)
-            ? round(((($verifiedHospitals / $totalHospitals) * 0.5) + (($verifiedDoctors / $totalDoctors) * 0.5)) * 100, 1) . '%'
-            : 'لا توجد سجلات حتى الآن';
-
-        $avgMinutesRaw = DoctorProfile::where('waiting_time_minutes', '>', 0)->avg('waiting_time_minutes');
-        $avgWaitingTime = ($totalDoctors > 0 && $avgMinutesRaw !== null)
-            ? (int) round($avgMinutesRaw) . ' دقيقة'
-            : 'لا توجد سجلات حتى الآن';
-
-        // Specialty Distribution (100% Dynamic)
-        $totalDoctorsAll = DoctorProfile::count();
-        $specialtyDistribution = Specialty::withCount('doctorProfiles')->get()->map(function ($s) use ($totalDoctorsAll) {
-            return [
-                'id' => $s->id,
-                'name' => $s->name_ar,
-                'doctors_count' => $s->doctor_profiles_count,
-                'share_percentage' => $totalDoctorsAll > 0 ? round(($s->doctor_profiles_count / $totalDoctorsAll) * 100, 1) : 0,
-            ];
-        });
-
-        // Last 7 Days Daily Bookings (100% Dynamic - Platform Operational Volume)
-        $chartData = [];
-        $maxDailyVal = 1;
-        for ($i = 6; $i >= 0; $i--) {
-            $date = Carbon::today()->subDays($i);
-            $dayName = match ($date->dayOfWeek) {
-                Carbon::SATURDAY => 'السبت',
-                Carbon::SUNDAY => 'الأحد',
-                Carbon::MONDAY => 'الإثنين',
-                Carbon::TUESDAY => 'الثلاثاء',
-                Carbon::WEDNESDAY => 'الأربعاء',
-                Carbon::THURSDAY => 'الخميس',
-                default => 'الجمعة',
-            };
-
-            $dayBookings = Appointment::whereDate('appointment_date', $date)->count();
-            $dayConfirmed = Appointment::whereDate('appointment_date', $date)
-                ->whereIn('status', ['completed', 'in_consultation', 'confirmed'])
-                ->count();
-
-            if ($dayBookings > $maxDailyVal) {
-                $maxDailyVal = $dayBookings;
-            }
-
-            $chartData[] = [
-                'day' => $dayName,
-                'date' => $date->format('Y-m-d'),
-                'bookings' => $dayBookings,
-                'confirmed' => $dayConfirmed,
-            ];
-        }
-
-        // Normalize bar heights for chart
-        $chartData = array_map(function ($bar) use ($maxDailyVal) {
-            $bar['val1'] = $maxDailyVal > 0 ? max(10, round(($bar['bookings'] / $maxDailyVal) * 100)) : 10;
-            $bar['val2'] = $maxDailyVal > 0 ? max(8, round(($bar['confirmed'] / $maxDailyVal) * 100)) : 8;
-            return $bar;
-        }, $chartData);
+        $range = $analyticsService->normalizeRange($request->query('range', 'all'));
+        $overview = $analyticsService->buildPlatformOverview($range);
+        $summary = $overview['summary'];
 
         return Inertia::render('admin/analytics', [
+            'overview' => $overview,
+            // Backward-compatible summary metrics shape
             'metrics' => [
-                'totalBookings' => $totalBookings,
-                'completedBookings' => $completedBookings,
-                'activeDoctors' => $activeDoctorsCount,
-                'activeHospitals' => $activeHospitalsCount,
-                'complianceRate' => $complianceRate,
-                'avgWaitingTime' => $avgWaitingTime,
+                'totalBookings' => $summary['total_appointments'],
+                'completedBookings' => $summary['completed_count'],
+                'activeDoctors' => $summary['available_doctors_now'],
+                'activeHospitals' => $summary['active_facilities'],
+                'complianceRate' => $summary['compliance_rate'],
+                'avgWaitingTime' => $summary['avg_waiting_time'],
             ],
-            'chartData' => $chartData,
-            'specialtyDistribution' => $specialtyDistribution,
         ]);
+    }
+
+    /**
+     * Dedicated JSON endpoint for live range switching & refresh on Super Admin Analytics.
+     * URL: GET /api/admin/analytics?range=all|30d|14d|7d
+     */
+    public function analyticsData(Request $request, AdminPlatformAnalyticsService $analyticsService): JsonResponse
+    {
+        $range = $analyticsService->normalizeRange($request->query('range', 'all'));
+
+        return response()->json($analyticsService->buildPlatformOverview($range));
     }
 
     /**
@@ -163,7 +112,16 @@ class AdminDashboardController extends Controller
         $clinicsCount = Facility::where('type', 'clinic')->count();
         $verifiedFacilitiesCount = Facility::where('is_verified', true)->count();
 
-        $allUsers = User::select('id', 'name', 'email', 'phone')->orderBy('name')->get();
+        $userSearch = $request->query('user_search');
+        $allUsersQuery = User::select('id', 'name', 'email', 'phone')->orderBy('name');
+        if ($userSearch) {
+            $allUsersQuery->where(function ($q) use ($userSearch) {
+                $q->where('name', 'like', "%{$userSearch}%")
+                  ->orWhere('phone', 'like', "%{$userSearch}%")
+                  ->orWhere('email', 'like', "%{$userSearch}%");
+            });
+        }
+        $allUsers = $allUsersQuery->take(50)->get();
 
         return Inertia::render('admin/clinics', [
             'clinics' => $clinics,
@@ -209,7 +167,16 @@ class AdminDashboardController extends Controller
 
         $groups = Group::select('id', 'name_ar', 'cr_number')->orderBy('name_ar')->get();
         $clinics = Clinic::select('id', 'name', 'city', 'district')->orderBy('name')->get();
-        $allUsers = User::select('id', 'name', 'email', 'phone', 'role')->orderBy('name')->get();
+        $userSearch = $request->query('user_search');
+        $allUsersQuery = User::select('id', 'name', 'email', 'phone', 'role')->orderBy('name');
+        if ($userSearch) {
+            $allUsersQuery->where(function ($q) use ($userSearch) {
+                $q->where('name', 'like', "%{$userSearch}%")
+                  ->orWhere('phone', 'like', "%{$userSearch}%")
+                  ->orWhere('email', 'like', "%{$userSearch}%");
+            });
+        }
+        $allUsers = $allUsersQuery->take(50)->get();
 
         $groupAdminsCount = RoleAssignment::where('role', 'group_admin')->count();
         $facilityAdminsCount = RoleAssignment::where('role', 'facility_admin')->count();
@@ -291,6 +258,8 @@ class AdminDashboardController extends Controller
      */
     public function appointments(Request $request): Response
     {
+        $limit = min((int) $request->input('limit', 250), 500);
+
         $appointments = Appointment::with([
             'patient',
             'doctor.user',
@@ -299,21 +268,25 @@ class AdminDashboardController extends Controller
             'facility',
             'queueTicket',
             'doctorService',
-        ])->orderByDesc('appointment_date')->orderByDesc('appointment_time')->orderByDesc('id')->take(100)->get();
+        ])->orderByDesc('appointment_date')->orderByDesc('appointment_time')->orderByDesc('id')->take($limit)->get();
 
-        $totalBookings = Appointment::count();
-        $waitingAppointments = Appointment::where('status', 'waiting')->count();
-        $completedAppointments = Appointment::where('status', 'completed')->count();
-        $inConsultationAppointments = Appointment::where('status', 'in_consultation')->count();
+        $metricsCounts = Appointment::selectRaw("
+            COUNT(*) as total,
+            SUM(CASE WHEN status = 'waiting' THEN 1 ELSE 0 END) as waiting,
+            SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) as completed,
+            SUM(CASE WHEN status = 'in_consultation' THEN 1 ELSE 0 END) as in_consultation
+        ")->first();
+
+        $metrics = [
+            'total' => (int) ($metricsCounts->total ?? 0),
+            'waiting' => (int) ($metricsCounts->waiting ?? 0),
+            'completed' => (int) ($metricsCounts->completed ?? 0),
+            'inConsultation' => (int) ($metricsCounts->in_consultation ?? 0),
+        ];
 
         return Inertia::render('admin/appointments', [
             'appointments' => $appointments,
-            'metrics' => [
-                'total' => $totalBookings,
-                'waiting' => $waitingAppointments,
-                'completed' => $completedAppointments,
-                'inConsultation' => $inConsultationAppointments,
-            ],
+            'metrics' => $metrics,
         ]);
     }
 
@@ -829,7 +802,7 @@ class AdminDashboardController extends Controller
     {
         $user = $request->user();
         $validated = $request->validate([
-            'status' => 'required|in:booked,confirmed,waiting,in_consultation,completed,cancelled',
+            'status' => 'required|in:booked,confirmed,waiting,in_consultation,completed,cancelled,no_show',
             'payment_status' => 'required|in:pending,paid,refunded,pending_verification',
         ]);
 
@@ -855,7 +828,7 @@ class AdminDashboardController extends Controller
                 $appointment->queueTicket->update([
                     'status' => match ($status) {
                         'in_consultation' => 'examining',
-                        'cancelled' => 'cancelled',
+                        'cancelled', 'no_show' => 'cancelled',
                         default => 'waiting',
                     },
                 ]);

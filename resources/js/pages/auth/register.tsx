@@ -84,7 +84,7 @@ export default function Register({ specialties, clinics }: RegisterProps) {
 
     return (
         <AuthLayout
-            title="إنشاء حساب جديد في منصة طبيبي"
+            title="إنشاء حساب جديد في منصة نَسَق خفَّاق"
             subtitle="اختر نوع الحساب المناسب للبدء في الاستفادة من خدمات الحجز الذكي والتتبع المباشر"
             maxWidth="2xl"
             footerText="لديك حساب بالفعل؟"

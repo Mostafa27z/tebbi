@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo } from 'react';
 import { useForm } from '@inertiajs/react';
 import { Edit3 } from 'lucide-react';
-import { Modal, FormInput, CustomSelect, ModalFooter } from '@/components/common';
+import { Modal, FormInput, CustomSelect, ModalFooter, InternationalPhoneInput } from '@/components/common';
 import { FacilityDoctor, FacilitySpecialtyItem } from './types';
 
 interface EditFacilityDoctorModalProps {
@@ -129,12 +129,11 @@ export const EditFacilityDoctorModal: React.FC<EditFacilityDoctorModalProps> = R
                         error={editDoctorForm.errors.email}
                     />
 
-                    <FormInput
+                    <InternationalPhoneInput
                         label="رقم الجوال"
-                        type="tel"
-                        dir="ltr"
                         value={editDoctorForm.data.phone}
-                        onChange={(e) => editDoctorForm.setData('phone', e.target.value)}
+                        onChange={(fullPhone) => editDoctorForm.setData('phone', fullPhone)}
+                        error={editDoctorForm.errors.phone}
                     />
 
                     <FormInput

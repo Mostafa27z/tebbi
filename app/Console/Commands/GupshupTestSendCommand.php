@@ -20,6 +20,7 @@ class GupshupTestSendCommand extends Command
         if (empty($params)) {
             $params = match ($template) {
                 'booking_received', 'booking_confirmed' => ['فيصل سعد', 'TB-4892', 'أحمد المحمد', 'مجمع عيادات العليا الطبي', '2026-11-20', '05:30 م'],
+                'booking_confirmed_v2' => ['فيصل سعد', 'TB-4892', 'أحمد المحمد', 'مجمع عيادات العليا الطبي', '2026-11-20', '05:30 م', '1', url('/queue/TB-4892')],
                 'arrival_confirmed' => ['فيصل سعد', 'مجمع عيادات العليا الطبي', '4', 'أحمد المحمد', url('/queue/TB-4892')],
                 'turn_approaching' => ['فيصل سعد', '4', 'أحمد المحمد', 'مجمع عيادات العليا الطبي'],
                 'patient_called' => ['فيصل سعد', 'أحمد المحمد', 'مجمع عيادات العليا الطبي', '4'],

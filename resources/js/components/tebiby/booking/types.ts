@@ -92,6 +92,10 @@ export function generatePresetDays(): PresetDay[] {
     return days;
 }
 
+export function getPresetDays(): PresetDay[] {
+    return generatePresetDays();
+}
+
 export const PRESET_DAYS: PresetDay[] = generatePresetDays();
 
 export const MORNING_SLOTS: string[] = [

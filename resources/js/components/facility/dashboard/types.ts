@@ -17,7 +17,7 @@ export interface ReceptionAppointment {
     booking_reference: string;
     appointment_date: string;
     appointment_time: string;
-    status: 'waiting' | 'in_consultation' | 'completed' | 'cancelled' | 'confirmed' | 'booked';
+    status: 'waiting' | 'in_consultation' | 'completed' | 'cancelled' | 'confirmed' | 'booked' | 'no_show';
     payment_status: 'paid' | 'pending' | 'refunded' | 'pending_verification';
     payment_method?: 'cash' | 'pos' | 'card' | 'insurance' | string;
     payment_notes?: string;
@@ -61,4 +61,5 @@ export interface ReceptionMetrics {
     notArrivedCount?: number;
     insuranceCount?: number;
     receptionistsCount?: number;
+    activeCount?: number;
 }

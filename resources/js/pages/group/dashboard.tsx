@@ -60,7 +60,7 @@ export default function GroupDashboard({
             onOpenAddModal={openFacilityModal}
             addModalLabel="إضافة منشأة طبية"
         >
-            <Head title={`طبيبي - لوحة إدارة ${group.name_ar}`} />
+            <Head title={`نَسَق خفَّاق - لوحة إدارة ${group.name_ar}`} />
 
             <div className="space-y-8 font-['Tajawal']" dir="rtl">
                 <GroupOverviewHero

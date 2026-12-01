@@ -163,7 +163,7 @@ class BookingTest extends TestCase
             'doctor_service_id' => $this->service->id,
             'appointment_date' => $this->futureDate,
             'appointment_time' => '16:00',
-            'expected_fee' => 230.00, // 200 + 15% VAT = 230.00
+            'expected_fee' => 200.00, // No VAT: total equals base fee
         ];
 
         $response = $this->withHeader('Authorization', 'Bearer ' . $this->secretKey)
@@ -176,8 +176,8 @@ class BookingTest extends TestCase
             'appointment_date' => $this->futureDate,
             'appointment_time' => '16:00',
             'base_fee' => 200.00,
-            'vat_amount' => 30.00,
-            'expected_fee' => 230.00,
+            'vat_amount' => 0.00,
+            'expected_fee' => 200.00,
         ]);
 
         $token = $response->json('intent_token');
@@ -197,7 +197,7 @@ class BookingTest extends TestCase
             'doctor_service_id' => $this->service->id,
             'appointment_date' => $this->futureDate,
             'appointment_time' => '16:00',
-            'expected_fee' => 200.00, // Mismatch: requires 230.00 VAT-inclusive
+            'expected_fee' => 150.00, // Mismatch: requires 200.00
         ];
 
         $response = $this->withHeader('Authorization', 'Bearer ' . $this->secretKey)
@@ -268,7 +268,7 @@ class BookingTest extends TestCase
                 'time' => '16:00',
             ],
             'payment' => [
-                'amount' => 230.00,
+                'amount' => 200.00,
             ],
         ]);
 
@@ -356,7 +356,7 @@ class BookingTest extends TestCase
                 'doctor_service_id' => $this->service->id,
                 'appointment_date' => $this->futureDate,
                 'appointment_time' => '17:00',
-                'expected_fee' => 230.00,
+                'expected_fee' => 200.00,
             ]);
 
         $intentRes->assertStatus(201);

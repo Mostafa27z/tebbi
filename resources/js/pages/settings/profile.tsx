@@ -15,7 +15,8 @@ import {
     AvatarUpload, 
     ProfilePersonalForm, 
     DoctorProfessionalForm, 
-    PasswordSettingsForm 
+    PasswordSettingsForm,
+    FacilitySettingsTab
 } from '@/components/settings';
 import { cn } from '@/lib/utils';
 
@@ -37,7 +38,10 @@ interface ProfileProps {
     returnLabel: string;
     mustVerifyEmail?: boolean;
     status?: string;
-    initialTab?: 'personal' | 'avatar' | 'security';
+    initialTab?: 'personal' | 'avatar' | 'security' | 'facility';
+    facilities?: any[];
+    currentFacility?: any;
+    canManageFacility?: boolean;
 }
 
 export default function Profile({
@@ -46,8 +50,26 @@ export default function Profile({
     returnUrl,
     returnLabel,
     initialTab = 'personal',
+    facilities = [],
+    currentFacility = null,
+    canManageFacility = false,
 }: ProfileProps) {
-    const [activeTab, setActiveTab] = useState<'personal' | 'avatar' | 'security'>(initialTab);
+    const showFacilityTab = Boolean(
+        canManageFacility && facilities && facilities.length > 0
+    );
+
+    const getInitialTab = (): 'personal' | 'avatar' | 'security' | 'facility' => {
+        if (typeof window !== 'undefined') {
+            const paramTab = new URLSearchParams(window.location.search).get('tab');
+            if (paramTab === 'facility' && showFacilityTab) return 'facility';
+            if (paramTab === 'avatar') return 'avatar';
+            if (paramTab === 'security') return 'security';
+            if (paramTab === 'personal') return 'personal';
+        }
+        return initialTab;
+    };
+
+    const [activeTab, setActiveTab] = useState<'personal' | 'avatar' | 'security' | 'facility'>(getInitialTab);
 
     const getRoleBadge = (u: any) => {
         if (u.role === 'admin') {
@@ -72,7 +94,7 @@ export default function Profile({
 
     return (
         <div className="min-h-screen bg-[#f8fafc] text-gray-900 font-['Tajawal']" dir="rtl">
-            <Head title="إعدادات الحساب والملف الشخصي - طبيبي" />
+            <Head title="إعدادات الحساب والملف الشخصي - نَسَق خفَّاق" />
 
             {/* Top Navigation Bar */}
             <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-gray-200/80 shadow-xs">
@@ -87,13 +109,12 @@ export default function Profile({
                         </Link>
                     </div>
 
-                    <div className="flex items-center gap-2">
-                        <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-[#005ab5] to-blue-400 flex items-center justify-center text-white shadow-xs">
-                            <HeartPulse className="w-5 h-5" />
-                        </div>
-                        <span className="font-black text-base text-gray-900 font-['Cairo'] hidden sm:inline">
-                            منصة طبيبي
-                        </span>
+                    <div className="flex items-center">
+                        <img
+                            src="/logo.webp"
+                            alt="نَسَق خفَّاق"
+                            className="h-10 sm:h-12 w-auto max-w-[170px] object-contain drop-shadow-xs"
+                        />
                     </div>
                 </div>
             </header>
@@ -206,6 +227,22 @@ export default function Profile({
                             <KeyRound className="w-4 h-4" />
                             <span>الأمان وكلمة المرور</span>
                         </button>
+
+                        {showFacilityTab && (
+                            <button
+                                type="button"
+                                onClick={() => setActiveTab('facility')}
+                                className={cn(
+                                    'flex items-center gap-2 px-5 py-3 rounded-2xl text-xs font-black transition-all whitespace-nowrap cursor-pointer',
+                                    activeTab === 'facility'
+                                        ? 'bg-[#005ab5] text-white shadow-sm shadow-blue-500/20'
+                                        : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
+                                )}
+                            >
+                                <Building2 className="w-4 h-4" />
+                                <span>إعدادات وشعار المنشأة</span>
+                            </button>
+                        )}
                     </div>
                 </div>
 
@@ -237,6 +274,16 @@ export default function Profile({
                     {activeTab === 'security' && (
                         <div>
                             <PasswordSettingsForm />
+                        </div>
+                    )}
+
+                    {activeTab === 'facility' && showFacilityTab && (
+                        <div>
+                            <FacilitySettingsTab
+                                facilities={facilities}
+                                currentFacility={currentFacility}
+                                canManage={canManageFacility}
+                            />
                         </div>
                     )}
                 </div>

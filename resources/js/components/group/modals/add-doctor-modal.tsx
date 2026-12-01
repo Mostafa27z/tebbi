@@ -76,7 +76,7 @@ export const AddDoctorModal: React.FC<AddDoctorModalProps> = React.memo(({
                         type="email"
                         required
                         dir="ltr"
-                        placeholder="dr.majed@tebiby.com"
+                        placeholder="dr.majed@nasaq-khaffaq.com"
                         value={data.email}
                         onChange={(e) => setData('email', e.target.value)}
                         error={errors.email}

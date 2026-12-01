@@ -117,7 +117,7 @@ class BookingController extends Controller
 
             if (! $service) {
                 return response()->json([
-                    'type' => 'https://connect.tebiby.com/errors/err-service-mismatch',
+                    'type' => 'https://connect.nasaq-khaffaq.com/errors/err-service-mismatch',
                     'title' => 'Service Mismatch',
                     'status' => 422,
                     'detail' => 'Selected service does not belong to the doctor or is inactive.',
@@ -186,7 +186,7 @@ class BookingController extends Controller
 
         if (! $service) {
             return response()->json([
-                'type' => 'https://connect.tebiby.com/errors/err-service-mismatch',
+                'type' => 'https://connect.nasaq-khaffaq.com/errors/err-service-mismatch',
                 'title' => 'Service Mismatch',
                 'status' => 422,
                 'detail' => 'Selected service does not belong to the doctor or is inactive.',
@@ -195,14 +195,14 @@ class BookingController extends Controller
         }
 
         $basePrice = (float) $service->price;
-        $vatAmount = round($basePrice * 0.15, 2);
-        $totalPrice = round($basePrice + $vatAmount, 2);
+        $vatAmount = 0.00;
+        $totalPrice = round($basePrice, 2);
 
         if (isset($validated['expected_fee'])) {
             $expectedFee = (float) $validated['expected_fee'];
             if (abs($expectedFee - $totalPrice) > 0.01) {
                 return response()->json([
-                    'type' => 'https://connect.tebiby.com/errors/err-price-mismatch',
+                    'type' => 'https://connect.nasaq-khaffaq.com/errors/err-price-mismatch',
                     'title' => 'Price Mismatch',
                     'status' => 422,
                     'detail' => "Expected fee [{$expectedFee}] does not match current total fee [{$totalPrice}].",
@@ -220,7 +220,7 @@ class BookingController extends Controller
 
         if ($slotDateTime->isPast()) {
             return response()->json([
-                'type' => 'https://connect.tebiby.com/errors/err-slot-outside-schedule',
+                'type' => 'https://connect.nasaq-khaffaq.com/errors/err-slot-outside-schedule',
                 'title' => 'Slot In Past',
                 'status' => 422,
                 'detail' => 'Cannot create a booking intent for a slot in the past.',
@@ -236,7 +236,7 @@ class BookingController extends Controller
 
         if (! $schedule) {
             return response()->json([
-                'type' => 'https://connect.tebiby.com/errors/err-slot-outside-schedule',
+                'type' => 'https://connect.nasaq-khaffaq.com/errors/err-slot-outside-schedule',
                 'title' => 'Slot Outside Schedule',
                 'status' => 422,
                 'detail' => 'Doctor has no active schedule on selected day.',
@@ -282,7 +282,7 @@ class BookingController extends Controller
     {
         if (app()->isProduction() && ! config('connect.gate_1b_enabled', false)) {
             return response()->json([
-                'type' => 'https://connect.tebiby.com/errors/err-not-implemented',
+                'type' => 'https://connect.nasaq-khaffaq.com/errors/err-not-implemented',
                 'title' => 'Not Implemented',
                 'status' => 501,
                 'detail' => 'Booking endpoint is pending Gate 1B activation in production.',
@@ -316,7 +316,7 @@ class BookingController extends Controller
             if ($intent) {
                 if ($intent->isExpired() || $intent->isConsumed()) {
                     return response()->json([
-                        'type' => 'https://connect.tebiby.com/errors/err-intent-expired-or-used',
+                        'type' => 'https://connect.nasaq-khaffaq.com/errors/err-intent-expired-or-used',
                         'title' => 'Booking Intent Expired or Used',
                         'status' => 410,
                         'detail' => 'The provided booking intent token is either expired or already consumed.',
@@ -341,7 +341,7 @@ class BookingController extends Controller
             }
             if (empty($targetFacilityId)) {
                 return response()->json([
-                    'type' => 'https://connect.tebiby.com/errors/err-validation-failed',
+                    'type' => 'https://connect.nasaq-khaffaq.com/errors/err-validation-failed',
                     'title' => 'Validation Failed',
                     'status' => 422,
                     'detail' => 'The facility_id is required.',
@@ -412,7 +412,7 @@ class BookingController extends Controller
             $bookingReference = $request->route('booking_reference') ?? $request->input('booking_reference');
             if (empty($bookingReference)) {
                 return response()->json([
-                    'type' => 'https://connect.tebiby.com/errors/err-validation-failed',
+                    'type' => 'https://connect.nasaq-khaffaq.com/errors/err-validation-failed',
                     'title' => 'Validation Failed',
                     'status' => 422,
                     'detail' => 'The booking_reference is required.',
@@ -459,7 +459,7 @@ class BookingController extends Controller
     public function rescheduleAppointment(): JsonResponse
     {
         return response()->json([
-            'type' => 'https://connect.tebiby.com/errors/err-not-implemented',
+            'type' => 'https://connect.nasaq-khaffaq.com/errors/err-not-implemented',
             'title' => 'Not Implemented',
             'status' => 501,
             'detail' => 'Appointment rescheduling is reserved for Phase 2.',

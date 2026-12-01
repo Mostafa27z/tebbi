@@ -42,8 +42,11 @@ class HandleInertiaRequests extends Middleware
             if ($user->role === 'doctor') {
                 $user->loadMissing(['doctorProfile.specialty', 'doctorProfile.clinic']);
             } elseif ($user->role === 'patient') {
+                $todayDate = \Carbon\Carbon::today()->toDateString();
+
                 $activeAppointment = \App\Models\Appointment::with('queueTicket')
                     ->where('patient_id', $user->id)
+                    ->whereDate('appointment_date', $todayDate)
                     ->whereIn('status', ['waiting', 'in_consultation'])
                     ->latest('id')
                     ->first();
@@ -92,7 +95,7 @@ class HandleInertiaRequests extends Middleware
         }
 
         return array_merge(parent::share($request), [
-            'name' => config('app.name', 'طبيبي'),
+            'name' => config('app.name', 'نَسَق خفَّاق'),
             'auth' => [
                 'user' => $user ? array_merge($user->withoutRelations()->toArray(), [
                     'doctor_profile' => $user->relationLoaded('doctorProfile') ? $user->doctorProfile : null,

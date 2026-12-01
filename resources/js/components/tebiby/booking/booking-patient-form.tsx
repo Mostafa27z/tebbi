@@ -17,7 +17,6 @@ interface BookingPatientFormProps {
 }
 
 export const BookingPatientForm: React.FC<BookingPatientFormProps> = memo(function BookingPatientForm({
-    stepNumber = 3,
     initialValues,
     valuesRef,
     errors,
@@ -59,26 +58,23 @@ export const BookingPatientForm: React.FC<BookingPatientFormProps> = memo(functi
     }, [valuesRef]);
 
     return (
-        <div className="bg-gray-50/70 p-4 sm:p-5 rounded-3xl border border-gray-200/80 space-y-4">
-            <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-blue-100 text-[#005ab5] flex items-center justify-center font-black text-xs font-['Cairo']">
-                    {stepNumber}
-                </div>
-                <div>
-                    <h4 className="text-xs sm:text-sm font-black text-gray-900 font-['Cairo']">
-                        بيانات المريض
-                    </h4>
-                    <p className="text-[11px] text-gray-500">ستربط التذكرة الطبية وإشعارات الحضور بهذا المريض</p>
-                </div>
+        <section className="space-y-4">
+            <div>
+                <h4 className="text-sm sm:text-base font-black text-slate-900 font-['Cairo']">
+                    بيانات المريض وإصدار التذكرة
+                </h4>
+                <p className="text-xs text-slate-500 mt-0.5">
+                    ستُرسل التذكرة ورابط التتبع الحي للدور مباشرة على رقم الجوال المسجل
+                </p>
             </div>
 
-            <div className="space-y-3.5">
+            <div className="space-y-4">
                 <div>
-                    <label className="block text-xs font-bold text-gray-700 mb-1.5 font-['Cairo']">
+                    <label className="block text-xs font-bold text-slate-700 mb-1.5 font-['Cairo']">
                         الاسم الثلاثي للمريض <span className="text-red-500">*</span>
                     </label>
                     <div className="relative">
-                        <div className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none">
+                        <div className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
                             <User className="w-4 h-4" />
                         </div>
                         <input
@@ -87,12 +83,12 @@ export const BookingPatientForm: React.FC<BookingPatientFormProps> = memo(functi
                             value={patientName}
                             onChange={handleNameChange}
                             placeholder="الاسم الثلاثي كما في الهوية"
-                            className="w-full h-12 pr-11 pl-4 rounded-2xl border border-gray-200 hover:border-gray-300 text-xs sm:text-sm font-semibold bg-white focus:border-[#005ab5] focus:outline-none transition-colors"
+                            className="w-full h-11 sm:h-12 pr-10 pl-4 rounded-xl border border-slate-200 hover:border-slate-300 text-xs sm:text-sm font-semibold bg-white focus:border-[#005ab5] focus:ring-2 focus:ring-[#005ab5]/15 focus:outline-none transition-all"
                         />
                     </div>
                     {errors.name && (
                         <p className="text-[11px] text-red-500 font-bold mt-1.5 flex items-center gap-1">
-                            <AlertCircle className="w-3.5 h-3.5" />
+                            <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                             <span>{errors.name}</span>
                         </p>
                     )}
@@ -100,11 +96,11 @@ export const BookingPatientForm: React.FC<BookingPatientFormProps> = memo(functi
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 items-start">
                     <div>
-                        <label className="block text-xs font-bold text-gray-700 mb-1.5 font-['Cairo']">
+                        <label className="block text-xs font-bold text-slate-700 mb-1.5 font-['Cairo']">
                             رقم الهوية الوطنية / الإقامة <span className="text-red-500">*</span>
                         </label>
                         <div className="relative">
-                            <div className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none">
+                            <div className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
                                 <CreditCard className="w-4 h-4" />
                             </div>
                             <input
@@ -113,13 +109,13 @@ export const BookingPatientForm: React.FC<BookingPatientFormProps> = memo(functi
                                 value={patientNationalId}
                                 onChange={handleNationalIdChange}
                                 placeholder="10xxxxxxxx"
-                                className="w-full h-12 pr-11 pl-4 rounded-2xl border border-gray-200 hover:border-gray-300 text-xs sm:text-sm font-mono text-left bg-white focus:border-[#005ab5] focus:outline-none transition-colors"
+                                className="w-full h-11 sm:h-12 pr-10 pl-4 rounded-xl border border-slate-200 hover:border-slate-300 text-xs sm:text-sm font-mono text-left bg-white focus:border-[#005ab5] focus:ring-2 focus:ring-[#005ab5]/15 focus:outline-none transition-all"
                                 dir="ltr"
                             />
                         </div>
                         {errors.nid && (
                             <p className="text-[11px] text-red-500 font-bold mt-1.5 flex items-center gap-1">
-                                <AlertCircle className="w-3.5 h-3.5" />
+                                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                                 <span>{errors.nid}</span>
                             </p>
                         )}
@@ -135,11 +131,11 @@ export const BookingPatientForm: React.FC<BookingPatientFormProps> = memo(functi
                 </div>
 
                 <div>
-                    <label className="block text-xs font-bold text-gray-700 mb-1.5 font-['Cairo']">
+                    <label className="block text-xs font-bold text-slate-700 mb-1.5 font-['Cairo']">
                         ملاحظات أو أعراض طبية (اختياري)
                     </label>
                     <div className="relative">
-                        <div className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none">
+                        <div className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
                             <Stethoscope className="w-4 h-4" />
                         </div>
                         <input
@@ -147,11 +143,11 @@ export const BookingPatientForm: React.FC<BookingPatientFormProps> = memo(functi
                             value={patientNotes}
                             onChange={handleNotesChange}
                             placeholder="مثال: آلام في المفاصل منذ 3 أيام..."
-                            className="w-full h-12 pr-11 pl-4 rounded-2xl border border-gray-200 hover:border-gray-300 text-xs sm:text-sm font-medium bg-white focus:border-[#005ab5] focus:outline-none transition-colors"
+                            className="w-full h-11 sm:h-12 pr-10 pl-4 rounded-xl border border-slate-200 hover:border-slate-300 text-xs sm:text-sm font-medium bg-white focus:border-[#005ab5] focus:ring-2 focus:ring-[#005ab5]/15 focus:outline-none transition-all"
                         />
                     </div>
                 </div>
             </div>
-        </div>
+        </section>
     );
 });

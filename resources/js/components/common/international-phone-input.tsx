@@ -83,6 +83,20 @@ export const InternationalPhoneInput: React.FC<InternationalPhoneInputProps> = m
     const [localNumber, setLocalNumber] = useState<string>(
         () => findCountryFromPhone(value || '', defaultCountryCode).localNum
     );
+    const lastEmittedRef = useRef<string>(value || '');
+
+    useEffect(() => {
+        const incoming = value || '';
+        if (incoming === lastEmittedRef.current) return;
+        lastEmittedRef.current = incoming;
+        if (!incoming) {
+            setLocalNumber('');
+            return;
+        }
+        const parsed = findCountryFromPhone(incoming, defaultCountryCode);
+        setSelectedCountry(parsed.country);
+        setLocalNumber(parsed.localNum);
+    }, [value, defaultCountryCode]);
     const [dropdownOpen, setDropdownOpen] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
     const countryButtonRef = useRef<HTMLButtonElement>(null);
@@ -151,14 +165,21 @@ export const InternationalPhoneInput: React.FC<InternationalPhoneInputProps> = m
         setSelectedCountry(country);
         setDropdownOpen(false);
         const full = localNumber ? `${country.dialCode}${localNumber.replace(/^0+/, '')}` : '';
+        lastEmittedRef.current = full;
         onChange(full);
     }, [localNumber, onChange]);
 
     const handleNumberChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-        const raw = e.target.value.replace(/[^\d]/g, '');
+        let raw = e.target.value.replace(/[^\d]/g, '');
+        const dialDigits = selectedCountry.dialCode.replace(/\D/g, '');
+        // If user typed or pasted the dial code into the number input, strip it first to prevent duplicates (e.g. 2020...)
+        if (raw.startsWith(dialDigits)) {
+            raw = raw.substring(dialDigits.length);
+        }
         setLocalNumber(raw);
         const cleanLocal = raw.replace(/^0+/, '');
         const full = cleanLocal ? `${selectedCountry.dialCode}${cleanLocal}` : '';
+        lastEmittedRef.current = full;
         onChange(full);
     }, [selectedCountry.dialCode, onChange]);
 

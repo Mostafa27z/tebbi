@@ -9,6 +9,7 @@ import {
     MORNING_SLOTS,
     EVENING_SLOTS,
     PRESET_DAYS,
+    getPresetDays,
     getSlotAvailability,
     BookingHeader,
     BookingStepper,
@@ -36,6 +37,7 @@ export default function BookingModal(props: BookingModalProps) {
 }
 
 function BookingModalContent({
+    isOpen,
     doctor,
     selectedSlot,
     initialServiceId,
@@ -79,6 +81,9 @@ function BookingModalContent({
     const [timePeriod, setTimePeriod] = useState<'all' | 'morning' | 'evening'>('all');
     const [showCustomDatePicker, setShowCustomDatePicker] = useState<boolean>(false);
     const [bookedIntervals, setBookedIntervals] = useState<BookedInterval[]>([]);
+    const [morningSlots, setMorningSlots] = useState<string[]>(MORNING_SLOTS);
+    const [eveningSlots, setEveningSlots] = useState<string[]>(EVENING_SLOTS);
+    const [isDayOff, setIsDayOff] = useState<boolean>(false);
     const [autoConfirmLimit, setAutoConfirmLimit] = useState<number>(
         doctor.slot_auto_confirm_limit ?? 1
     );
@@ -111,8 +116,18 @@ function BookingModalContent({
     }, [resolveInitialServiceId, doctor.id, doctor.slot_auto_confirm_limit, doctor.slot_waitlist_limit]);
 
     useEffect(() => {
-        setCurrentStep(1);
-    }, [doctor.id]);
+        if (isOpen) {
+            const freshPresetDays = getPresetDays();
+            const slotIso = typeof selectedSlot === 'object' && selectedSlot?.iso ? selectedSlot.iso : freshPresetDays[0].iso;
+            const slotDate = typeof selectedSlot === 'object' && selectedSlot?.date ? selectedSlot.date : freshPresetDays[0].fullFormatted;
+            const slotTime = typeof selectedSlot === 'string' ? selectedSlot : selectedSlot?.time || '05:30 م';
+
+            setSelectedDayIso(slotIso);
+            setSelectedDayLabel(slotDate);
+            setSelectedTimeSlot(slotTime);
+            setCurrentStep(1);
+        }
+    }, [isOpen, selectedSlot]);
 
     useEffect(() => {
         formBodyRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
@@ -140,8 +155,7 @@ function BookingModalContent({
     const fee = selectedService
         ? Number(selectedService.price)
         : Number(doctor.consultation_fee) || 250;
-    const vat = fee * 0.15;
-    const totalAmount = fee + vat;
+    const totalAmount = fee;
 
     // Fetch booked intervals for the selected doctor + date
     useEffect(() => {
@@ -162,10 +176,22 @@ function BookingModalContent({
                 if (typeof data.slot_waitlist_limit === 'number') {
                     setWaitlistLimit(data.slot_waitlist_limit);
                 }
+                if (data.has_custom_schedule) {
+                    setIsDayOff(Boolean(data.is_day_off));
+                    setMorningSlots(Array.isArray(data.morning_slots) ? data.morning_slots : []);
+                    setEveningSlots(Array.isArray(data.evening_slots) ? data.evening_slots : []);
+                } else {
+                    setIsDayOff(false);
+                    setMorningSlots(MORNING_SLOTS);
+                    setEveningSlots(EVENING_SLOTS);
+                }
             })
             .catch((err) => {
                 if (err?.name !== 'AbortError') {
                     setBookedIntervals([]);
+                    setIsDayOff(false);
+                    setMorningSlots(MORNING_SLOTS);
+                    setEveningSlots(EVENING_SLOTS);
                 }
             })
             .finally(() => {
@@ -188,20 +214,29 @@ function BookingModalContent({
         );
     }, [selectedTimeSlot, selectedDurationMinutes, bookedIntervals, autoConfirmLimit, waitlistLimit]);
 
-    // Auto-switch selected time slot ONLY if empty or 'full' (never override user's 'waitlist' choice)
+    // Auto-switch selected time slot if empty, day off, not in doctor's real schedule, or 'full'
     useEffect(() => {
-        const allSlots = [...MORNING_SLOTS, ...EVENING_SLOTS];
-        const currentStatus = selectedTimeSlot
-            ? getSlotAvailability(
-                  selectedTimeSlot,
-                  selectedDurationMinutes,
-                  bookedIntervals,
-                  autoConfirmLimit,
-                  waitlistLimit
-              ).status
-            : 'full';
+        const allSlots = [...morningSlots, ...eveningSlots];
+        if (isDayOff || allSlots.length === 0) {
+            if (selectedTimeSlot !== '') {
+                setSelectedTimeSlot('');
+            }
+            return;
+        }
 
-        if (!selectedTimeSlot || currentStatus === 'full') {
+        const isInSchedule = allSlots.includes(selectedTimeSlot);
+        const currentStatus =
+            selectedTimeSlot && isInSchedule
+                ? getSlotAvailability(
+                      selectedTimeSlot,
+                      selectedDurationMinutes,
+                      bookedIntervals,
+                      autoConfirmLimit,
+                      waitlistLimit
+                  ).status
+                : 'full';
+
+        if (!selectedTimeSlot || !isInSchedule || currentStatus === 'full') {
             const firstGreen = allSlots.find(
                 (slot) =>
                     getSlotAvailability(
@@ -224,7 +259,7 @@ function BookingModalContent({
             );
             setSelectedTimeSlot(firstGreen || firstYellow || '');
         }
-    }, [bookedIntervals, selectedDurationMinutes, selectedTimeSlot, autoConfirmLimit, waitlistLimit]);
+    }, [bookedIntervals, selectedDurationMinutes, selectedTimeSlot, autoConfirmLimit, waitlistLimit, morningSlots, eveningSlots, isDayOff]);
 
     const handleSelectDay = useCallback((iso: string, formattedLabel: string) => {
         setSelectedDayIso(iso);
@@ -426,10 +461,6 @@ function BookingModalContent({
         return () => window.removeEventListener('keydown', handleKeyDown);
     }, [onClose]);
 
-    const scheduleStepSummary = selectedTimeSlot
-        ? `${selectedDayLabel} • ${selectedTimeSlot}`
-        : selectedDayLabel;
-
     return (
         <div
             role="dialog"
@@ -438,24 +469,15 @@ function BookingModalContent({
             onClick={(e) => {
                 if (e.target === e.currentTarget) onClose();
             }}
-            className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-900/65 overflow-y-auto font-['Tajawal']"
+            className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-5 bg-slate-900/65 overflow-y-auto font-['Tajawal']"
             dir="rtl"
         >
-            <div className="relative w-full max-w-4xl max-h-[92vh] flex flex-col bg-white rounded-3xl shadow-2xl border border-gray-100 overflow-hidden my-auto">
-                <BookingHeader
-                    doctor={doctor}
-                    selectedDayLabel={selectedDayLabel}
-                    selectedTimeSlot={selectedTimeSlot || 'اختر الوقت'}
-                    selectedServiceName={selectedServiceName}
-                    selectedDurationMinutes={selectedDurationMinutes}
-                    onClose={onClose}
-                />
+            <div className="relative w-full max-w-5xl max-h-[95dvh] sm:max-h-[92vh] flex flex-col bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200/80 overflow-hidden sm:my-auto">
+                <BookingHeader doctor={doctor} onClose={onClose} />
 
                 <BookingStepper
                     currentStep={currentStep}
                     onStepClick={handleStepClick}
-                    serviceSummary={`${selectedServiceName} • ${fee} ر.س`}
-                    scheduleSummary={scheduleStepSummary}
                     canReachStep3={canProceedFromStep2}
                 />
 
@@ -463,10 +485,10 @@ function BookingModalContent({
                     ref={formBodyRef}
                     id="booking-modal-form"
                     onSubmit={handleSubmit}
-                    className="flex-1 overflow-y-auto p-5 sm:p-7 overscroll-contain"
+                    className="flex-1 overflow-y-auto p-4 sm:p-6 overscroll-contain"
                 >
-                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                        <div className="lg:col-span-8">
+                    <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-6 items-start">
+                        <div className="min-w-0">
                             <div
                                 key={currentStep}
                                 className="animate-in fade-in slide-in-from-left-2 duration-200 space-y-5"
@@ -503,6 +525,9 @@ function BookingModalContent({
                                             setTimePeriod={setTimePeriod}
                                             selectedDurationMinutes={selectedDurationMinutes}
                                             bookedIntervals={bookedIntervals}
+                                            morningSlots={morningSlots}
+                                            eveningSlots={eveningSlots}
+                                            isDayOff={isDayOff}
                                             autoConfirmLimit={autoConfirmLimit}
                                             waitlistLimit={waitlistLimit}
                                             loadingSlots={loadingSlots}
@@ -531,7 +556,6 @@ function BookingModalContent({
                             slotStatus={selectedSlotInfo?.status ?? 'available'}
                             slotBookedCount={selectedSlotInfo?.bookedCount ?? 0}
                             fee={fee}
-                            vat={vat}
                             totalAmount={totalAmount}
                             isInsurance={false}
                             currentStep={currentStep}
@@ -550,8 +574,6 @@ function BookingModalContent({
                     loadingSlots={loadingSlots}
                     isInsurance={false}
                     totalAmount={totalAmount}
-                    selectedServiceName={selectedServiceName}
-                    selectedDurationMinutes={selectedDurationMinutes}
                     slotStatus={selectedSlotInfo?.status ?? 'available'}
                     submitting={submitting}
                     onClose={onClose}

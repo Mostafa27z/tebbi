@@ -117,7 +117,7 @@ class GupshupWhatsAppNotificationTest extends TestCase
             $template = json_decode($data['template'] ?? '{}', true);
 
             return ($data['destination'] ?? '') === '966501112233'
-                && ($template['id'] ?? '') === config('gupshup.templates.booking_confirmed.id')
+                && in_array($template['id'] ?? '', [config('gupshup.templates.booking_confirmed_v2.id'), config('gupshup.templates.booking_confirmed.id')])
                 && ($template['params'][1] ?? '') === 'TB-GUP2';
         });
     }

@@ -11,6 +11,7 @@ use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -70,7 +71,7 @@ class BookingController extends Controller
         return $peak;
     }
 
-    public function bookedSlots(Request $request, DoctorProfile $doctor): JsonResponse
+    public function bookedSlots(Request $request, DoctorProfile $doctor, \App\Services\DoctorScheduleService $scheduleService): JsonResponse
     {
         $validated = $request->validate([
             'date' => 'required|date',
@@ -99,12 +100,19 @@ class BookingController extends Controller
             ];
         })->values();
 
+        $scheduleSlots = $scheduleService->resolveSlotsForDate($doctor, $validated['date']);
+
         return response()->json([
             'date' => $validated['date'],
             'slot_auto_confirm_limit' => $autoConfirmLimit,
             'slot_waitlist_limit' => $waitlistLimit,
             'total_slot_capacity' => max(1, $autoConfirmLimit + $waitlistLimit),
             'booked_intervals' => $bookedIntervals,
+            'has_custom_schedule' => $scheduleSlots['has_custom_schedule'],
+            'is_day_off' => $scheduleSlots['is_day_off'],
+            'morning_slots' => $scheduleSlots['morning_slots'],
+            'evening_slots' => $scheduleSlots['evening_slots'],
+            'day_shifts' => $scheduleSlots['day_shifts'],
         ]);
     }
 
@@ -124,6 +132,18 @@ class BookingController extends Controller
             'patient_notes' => 'nullable|string',
             'notify_whatsapp' => 'boolean',
         ]);
+
+        $normalizedPhone = preg_replace('/[^0-9]/', '', $validated['patient_phone']);
+        $throttleKey = 'booking_phone:' . $normalizedPhone;
+
+        if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
+            $seconds = RateLimiter::availableIn($throttleKey);
+            throw ValidationException::withMessages([
+                'patient_phone' => 'تم تجاوز الحد الأقصى للحجوزات لهذا الرقم مؤقتاً. يرجى الانتظار لمدة ' . ceil($seconds / 60) . ' دقيقة قبل المحاولة ثانية.',
+            ]);
+        }
+
+        RateLimiter::hit($throttleKey, 3600);
 
         return DB::transaction(function () use ($validated, $request) {
             $doctor = DoctorProfile::findOrFail($validated['doctor_id']);
@@ -188,7 +208,7 @@ class BookingController extends Controller
                     ['phone' => $phone],
                     [
                         'name' => $validated['patient_name'],
-                        'email' => 'patient_' . Str::random(6) . '@tebiby.com',
+                        'email' => 'patient_' . Str::random(6) . '@nasaq-khaffaq.com',
                         'password' => bcrypt(Str::random(16)),
                         'national_id' => $validated['patient_national_id'] ?? null,
                         'role' => 'patient',
@@ -201,10 +221,10 @@ class BookingController extends Controller
             }
 
             $discount = ($validated['payment_method'] === 'insurance') ? $fee : 0.00;
-            $tax = ($fee - $discount) * 0.15;
-            $total = ($fee - $discount) + $tax;
+            $tax = 0.00;
+            $total = max(0.00, round($fee - $discount, 2));
 
-            $bookingReference = 'TB-' . strtoupper(Str::random(2)) . rand(1000, 9999);
+            $bookingReference = 'TB-' . strtoupper(Str::random(4)) . random_int(100000, 999999);
 
             $appointment = Appointment::create([
                 'booking_reference' => $bookingReference,
@@ -220,7 +240,6 @@ class BookingController extends Controller
                 'booking_confirmed_by' => null,
                 'payment_method' => $validated['payment_method'],
                 'payment_status' => match ($validated['payment_method']) {
-                    'online' => 'paid',
                     'insurance' => 'pending_verification',
                     default => 'pending',
                 },
@@ -261,7 +280,8 @@ class BookingController extends Controller
                 'status' => 'waiting',
             ]);
 
-            // Send WhatsApp notification (Auto-confirmed => Template 2, Waitlist/Pending => Template 1)
+            // Send WhatsApp notification immediately (Auto-confirmed => Confirmed + Link, Waitlist => Received + Link)
+            $appointment->load(['queueTicket', 'patient', 'doctor.user', 'facility']);
             $gupshup = app(\App\Services\GupshupWhatsAppService::class);
             if ($isAutoConfirmed) {
                 $gupshup->notifyBookingConfirmed($appointment);

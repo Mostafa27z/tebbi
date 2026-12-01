@@ -59,7 +59,7 @@ export default function SpecialtiesPage({ specialties, totalDoctors, totalFacili
 
     return (
         <div className="min-h-screen bg-[#f8fafc] flex flex-col font-['Tajawal']" dir="rtl">
-            <Head title="طبيبي - كافة الأقسام والتخصصات الطبية المعتمدة" />
+            <Head title="نَسَق خفَّاق - كافة الأقسام والتخصصات الطبية المعتمدة" />
             <TebibyHeader />
 
             <main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">

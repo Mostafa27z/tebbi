@@ -71,6 +71,47 @@ class Appointment extends Model
     }
 
     /**
+     * Automatically synchronize and transition past uncompleted appointments to 'no_show'.
+     * Any appointment dated before today that remained in booked, confirmed, waiting, or in_consultation
+     * is expired. Corresponding queue tickets are cancelled.
+     */
+    public static function syncPastAppointments(?string $targetDate = null, bool $force = false): int
+    {
+        $cutoffDate = $targetDate ?? Carbon::today()->toDateString();
+        $cacheKey = 'sync_past_appts_throttle_' . $cutoffDate;
+
+        if (!$force && \Illuminate\Support\Facades\Cache::has($cacheKey)) {
+            return 0;
+        }
+
+        \Illuminate\Support\Facades\Cache::put($cacheKey, true, now()->addMinutes(10));
+
+        $expiredAppointments = static::whereDate('appointment_date', '<', $cutoffDate)
+            ->whereIn('status', ['booked', 'confirmed', 'waiting', 'in_consultation'])
+            ->select('id')
+            ->get();
+
+        if ($expiredAppointments->isEmpty()) {
+            return 0;
+        }
+
+        $count = $expiredAppointments->count();
+        $expiredIds = $expiredAppointments->pluck('id')->all();
+
+        static::whereIn('id', $expiredIds)->update([
+            'status' => 'no_show',
+        ]);
+
+        QueueTicket::whereIn('appointment_id', $expiredIds)
+            ->whereIn('status', ['waiting', 'called', 'examining'])
+            ->update([
+                'status' => 'cancelled',
+            ]);
+
+        return $count;
+    }
+
+    /**
      * Convert any 12-hour Arabic/English time format (e.g. '05:40 م', '09:30 ص', '05:40 PM')
      * or standard time string into valid MySQL 24-hour time ('H:i:s').
      */
@@ -265,12 +306,10 @@ class Appointment extends Model
             'consultation_finished_by' => $userId ?? auth()->id(),
         ]);
 
-        if ($this->queueTicket) {
-            $this->queueTicket->update([
-                'status' => 'completed',
-                'completed_at' => Carbon::now(),
-            ]);
-        }
+        QueueTicket::where('appointment_id', $this->id)->update([
+            'status' => 'completed',
+            'completed_at' => Carbon::now(),
+        ]);
     }
 
     /**
@@ -318,6 +357,11 @@ class Appointment extends Model
                 'status_label' => $isStage3 ? 'اكتمل الكشف' : ($this->status === 'in_consultation' ? 'قيد الكشف الآن' : 'بانتظار الكشف'),
             ],
         ];
+    }
+
+    public function review(): HasOne
+    {
+        return $this->hasOne(DoctorReview::class, 'appointment_id');
     }
 
     public function toArray(): array

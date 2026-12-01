@@ -8,16 +8,22 @@ import { Pagination } from '@/components/common/pagination';
 
 interface SpecialtiesTabProps {
     specialties: Specialty[];
+    search?: string;
+    onSearchChange?: (value: string) => void;
     onOpenAddModal: () => void;
     onOpenEditModal: (specialty: Specialty) => void;
 }
 
 export const SpecialtiesTab: React.FC<SpecialtiesTabProps> = ({
     specialties,
+    search: externalSearch,
+    onSearchChange: externalOnSearchChange,
     onOpenAddModal,
     onOpenEditModal,
 }) => {
-    const [search, setSearch] = useState('');
+    const [internalSearch, setInternalSearch] = useState('');
+    const search = externalSearch !== undefined ? externalSearch : internalSearch;
+    const setSearch = externalOnSearchChange || setInternalSearch;
     const [deletingSpecialty, setDeletingSpecialty] = useState<Specialty | null>(null);
     const [isDeleting, setIsDeleting] = useState(false);
 

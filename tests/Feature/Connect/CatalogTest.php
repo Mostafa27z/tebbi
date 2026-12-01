@@ -257,9 +257,9 @@ class CatalogTest extends TestCase
         $first = $services[0];
         $this->assertEquals('كشف استشاري متقدم', $first['name_ar']);
         $this->assertEquals(300.00, $first['base_fee']);
-        $this->assertEquals(0.15, $first['vat_rate']);
-        $this->assertEquals(45.00, $first['vat_amount']);
-        $this->assertEquals(345.00, $first['total_fee']);
+        $this->assertEquals(0, $first['vat_rate']);
+        $this->assertEquals(0.00, $first['vat_amount']);
+        $this->assertEquals(300.00, $first['total_fee']);
     }
 
     public function test_doctor_services_returns_empty_list_when_no_active_services_defined(): void

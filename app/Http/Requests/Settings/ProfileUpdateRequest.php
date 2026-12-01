@@ -9,6 +9,38 @@ use Illuminate\Validation\Rule;
 
 class ProfileUpdateRequest extends FormRequest
 {
+    protected function prepareForValidation(): void
+    {
+        $merge = [];
+
+        if ($this->has('email') && is_string($this->input('email'))) {
+            $merge['email'] = mb_strtolower(trim($this->input('email')));
+        }
+        if ($this->has('name') && is_string($this->input('name'))) {
+            $merge['name'] = trim($this->input('name'));
+        }
+        if ($this->has('phone') && is_string($this->input('phone'))) {
+            $phone = trim($this->input('phone'));
+            $merge['phone'] = $phone === '' ? null : $phone;
+        }
+        if ($this->has('national_id') && is_string($this->input('national_id'))) {
+            $nid = trim($this->input('national_id'));
+            $merge['national_id'] = $nid === '' ? null : $nid;
+        }
+        if ($this->has('gender') && is_string($this->input('gender'))) {
+            $gender = trim($this->input('gender'));
+            $merge['gender'] = $gender === '' ? null : $gender;
+        }
+        if ($this->has('dob') && is_string($this->input('dob'))) {
+            $dob = trim($this->input('dob'));
+            $merge['dob'] = $dob === '' ? null : $dob;
+        }
+
+        if (!empty($merge)) {
+            $this->merge($merge);
+        }
+    }
+
     /**
      * Get the validation rules that apply to the request.
      *
@@ -26,7 +58,7 @@ class ProfileUpdateRequest extends FormRequest
                 'max:255',
                 Rule::unique(User::class)->ignore($this->user()->id),
             ],
-            'phone' => ['nullable', 'string', 'max:20'],
+            'phone' => ['nullable', 'string', 'max:30'],
             'national_id' => ['nullable', 'string', 'max:30'],
             'gender' => ['nullable', 'string', 'in:male,female'],
             'dob' => ['nullable', 'date'],

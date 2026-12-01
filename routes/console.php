@@ -9,3 +9,7 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('connect:purge-audit-logs --days=90')->daily();
+
+Schedule::call(function () {
+    \App\Models\Appointment::syncPastAppointments(null, true);
+})->hourly()->name('sync-past-appointments');

@@ -23,7 +23,7 @@ class SandboxCatalogSeeder extends Seeder
         $group = Group::firstOrCreate(
             ['slug' => 'sandbox-group'],
             [
-                'name_ar' => 'مجموعة طبيبي التجريبية',
+                'name_ar' => 'مجموعة نَسَق خفَّاق التجريبية',
                 'name_en' => 'Tebiby Sandbox Healthcare Group',
                 'status' => 'active',
             ]
@@ -34,7 +34,7 @@ class SandboxCatalogSeeder extends Seeder
             ['moh_license_no' => 'MOH-SANDBOX-001'],
             [
                 'group_id' => $group->id,
-                'name' => 'مستشفى طبيبي التجريبي',
+                'name' => 'مستشفى نَسَق خفَّاق التجريبي',
                 'branch_name' => 'الفرع الرئيسي',
                 'type' => 'hospital',
                 'status' => 'active',

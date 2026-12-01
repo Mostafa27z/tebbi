@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { ChevronDown, Check, Clock, CheckCircle2, AlertCircle, XCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-export type AppointmentStatusValue = 'booked' | 'confirmed' | 'waiting' | 'in_consultation' | 'completed' | 'cancelled';
+export type AppointmentStatusValue = 'booked' | 'confirmed' | 'waiting' | 'in_consultation' | 'completed' | 'cancelled' | 'no_show';
 
 interface StatusOption {
     value: AppointmentStatusValue;
@@ -68,10 +68,20 @@ const statusOptions: StatusOption[] = [
         pillBorder: 'border-gray-300',
     },
     {
+        value: 'no_show',
+        label: 'لم يحضر (غائب - انتهى الموعد)',
+        shortLabel: 'لم يحضر (غائب)',
+        sublabel: 'لم يحضر المريض في الموعد المحدد وانتهى اليوم',
+        dotColor: 'bg-rose-500',
+        pillBg: 'bg-rose-50',
+        pillText: 'text-rose-700',
+        pillBorder: 'border-rose-200',
+    },
+    {
         value: 'cancelled',
-        label: 'غائب / ملغي',
-        shortLabel: 'غائب / ملغي',
-        sublabel: 'لم يحضر الموعد أو تم إلغاؤه',
+        label: 'ملغي من الإدارة أو المريض',
+        shortLabel: 'ملغي',
+        sublabel: 'تم إلغاء الموعد رسمياً بناءً على طلب المنشأة أو المريض',
         dotColor: 'bg-red-500',
         pillBg: 'bg-red-50',
         pillText: 'text-red-700',
@@ -263,7 +273,7 @@ export const StatusSelect: React.FC<StatusSelectProps> = ({
                                     </div>
 
                                     {isSelected && (
-                                        <Check className="w-3.5 h-3.5 text-[#005ab5] shrink-0 mr-1.5" />
+                                        <Check className="w-3 h-3 stroke-[2.5] text-[#005ab5] shrink-0 mr-1" />
                                     )}
                                 </button>
                             );

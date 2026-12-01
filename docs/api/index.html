@@ -3,7 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tebiby Connect API — توثيق الربط البرمجي للشركاء والمطورين</title>
+    <title>Nasaq Khaffaq Connect API — توثيق الربط البرمجي للشركاء والمطورين</title>
+    <link rel="icon" type="image/x-icon" href="/favicon.ico">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
@@ -722,9 +726,9 @@
                 <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"/></svg>
             </button>
             <a href="#" class="header-brand">
-                <div class="brand-logo">T</div>
+                <div class="brand-logo" style="background: transparent; display: flex; align-items: center; justify-content: center;"><img src="/logo.webp" alt="نَسَق خفَّاق" style="height: 36px; width: auto; max-width: 140px; object-fit: contain;"></div>
                 <div>
-                    <span class="brand-title">طبيبي كونسكت</span>
+                    <span class="brand-title">نَسَق خفَّاق كونكت</span>
                     <span style="font-size: 13px; color: var(--text-muted); margin-right: 6px;">Connect API</span>
                 </div>
                 <span class="brand-version">v2.4.0 Live</span>
@@ -914,9 +918,9 @@
             <section class="doc-section" id="sec-overview">
                 <div class="section-header">
                     <span class="section-badge">نظرة عامة • Overview</span>
-                    <h1 class="section-title">منصة الربط البرمجي للشركاء (Tebiby Connect API)</h1>
+                    <h1 class="section-title">منصة الربط البرمجي للشركاء (Nasaq Khaffaq Connect API)</h1>
                     <p class="section-lead">
-                        واجهة برمجية معيارية موجهة لربط المستشفيات والعيادات الكبرى (HIS) وتطبيقات الطرف الثالث مع منصة طبيبي للرعاية الصحية بالمملكة العربية السعودية، متوافقة كلياً مع نظام حماية البيانات الشخصية السعودي (PDPL) واللوائح الصحية المعتمدة.
+                        واجهة برمجية معيارية موجهة لربط المستشفيات والعيادات الكبرى (HIS) وتطبيقات الطرف الثالث مع منصة نَسَق خفَّاق بالمملكة العربية السعودية، متوافقة كلياً مع نظام حماية البيانات الشخصية السعودي (PDPL) واللوائح الصحية المعتمدة.
                     </p>
                 </div>
 
@@ -925,8 +929,8 @@
                     <div>
                         <strong>الروابط الأساسية للبيئات (Base URLs):</strong>
                         <div style="font-family: var(--font-mono); font-size: 13px; margin-top: 6px; direction: ltr; text-align: left;">
-                            <div><strong>Live (Production):</strong> <span class="active-base-url" style="color: #38bdf8;">https://api.tebiby.com/v1/connect</span></div>
-                            <div><strong>Sandbox (Testing):</strong> <span style="color: #10b981;">https://sandbox-api.tebiby.com/v1/connect</span></div>
+                            <div><strong>Live (Production):</strong> <span class="active-base-url" style="color: #38bdf8;">https://api.nasaq-khaffaq.com/v1/connect</span></div>
+                            <div><strong>Sandbox (Testing):</strong> <span style="color: #10b981;">https://sandbox-api.nasaq-khaffaq.com/v1/connect</span></div>
                         </div>
                     </div>
                 </div>
@@ -1067,7 +1071,7 @@
                             <button class="copy-code-btn" onclick="copySnippet(this)">نسخ الكود</button>
                         </div>
                         <div class="code-snippet-body">
-<pre class="snippet-code" data-endpoint="/branches" data-method="GET">curl -X GET "https://sandbox-api.tebiby.com/v1/connect/branches" \
+<pre class="snippet-code" data-endpoint="/branches" data-method="GET">curl -X GET "https://sandbox-api.nasaq-khaffaq.com/v1/connect/branches" \
   -H "X-Publishable-Key: tb_test_pk_demo1234567890" \
   -H "Accept: application/json"</pre>
                         </div>
@@ -1191,7 +1195,7 @@
                             <button class="copy-code-btn" onclick="copySnippet(this)">نسخ الكود</button>
                         </div>
                         <div class="code-snippet-body">
-<pre class="snippet-code" data-endpoint="/doctors/45/availability?facility_id=10&date=2026-11-25" data-method="GET">curl -X GET "https://sandbox-api.tebiby.com/v1/connect/doctors/45/availability?facility_id=10&date=2026-11-25" \
+<pre class="snippet-code" data-endpoint="/doctors/45/availability?facility_id=10&date=2026-11-25" data-method="GET">curl -X GET "https://sandbox-api.nasaq-khaffaq.com/v1/connect/doctors/45/availability?facility_id=10&date=2026-11-25" \
   -H "X-Publishable-Key: tb_test_pk_demo1234567890" \
   -H "Accept: application/json"</pre>
                         </div>
@@ -1313,7 +1317,7 @@
                             <button class="copy-code-btn" onclick="copySnippet(this)">نسخ الكود</button>
                         </div>
                         <div class="code-snippet-body">
-<pre class="snippet-code" data-endpoint="/booking-intents" data-method="POST" data-body='{"facility_id":10,"doctor_id":45,"doctor_service_id":12,"appointment_date":"2026-11-25","appointment_time":"16:00","expected_fee":230.00}'>curl -X POST "https://sandbox-api.tebiby.com/v1/connect/booking-intents" \
+<pre class="snippet-code" data-endpoint="/booking-intents" data-method="POST" data-body='{"facility_id":10,"doctor_id":45,"doctor_service_id":12,"appointment_date":"2026-11-25","appointment_time":"16:00","expected_fee":230.00}'>curl -X POST "https://sandbox-api.nasaq-khaffaq.com/v1/connect/booking-intents" \
   -H "Authorization: Bearer tb_test_sk_sec9988776655" \
   -H "Content-Type: application/json" \
   -d '{
@@ -1448,7 +1452,7 @@
                             <button class="copy-code-btn" onclick="copySnippet(this)">نسخ الكود</button>
                         </div>
                         <div class="code-snippet-body">
-<pre class="snippet-code" data-endpoint="/facilities/10/appointments" data-method="POST" data-idempotent="true" data-body='{"patient_name":"سارة محمد أحمد","patient_phone":"+966501234567","external_patient_id":"PAT-9481","external_appointment_id":"HOSP-4491","doctor_id":45,"service_id":12,"appointment_date":"2026-11-25","appointment_time":"16:00","payment_method":"at_clinic"}'>curl -X POST "https://sandbox-api.tebiby.com/v1/connect/facilities/10/appointments" \
+<pre class="snippet-code" data-endpoint="/facilities/10/appointments" data-method="POST" data-idempotent="true" data-body='{"patient_name":"سارة محمد أحمد","patient_phone":"+966501234567","external_patient_id":"PAT-9481","external_appointment_id":"HOSP-4491","doctor_id":45,"service_id":12,"appointment_date":"2026-11-25","appointment_time":"16:00","payment_method":"at_clinic"}'>curl -X POST "https://sandbox-api.nasaq-khaffaq.com/v1/connect/facilities/10/appointments" \
   -H "Authorization: Bearer tb_test_sk_sec9988776655" \
   -H "Idempotency-Key: e8a7e3b1-789a-4f56-b012-c456789abcde" \
   -H "Content-Type: application/json" \
@@ -1566,7 +1570,7 @@
                             <button class="copy-code-btn" onclick="copySnippet(this)">نسخ الكود</button>
                         </div>
                         <div class="code-snippet-body">
-<pre class="snippet-code" data-endpoint="/queue/ptk_live_a1b2c3d4e5f67890abcdef123456" data-method="GET">curl -X GET "https://sandbox-api.tebiby.com/v1/connect/queue/ptk_live_a1b2c3d4e5f67890abcdef123456" \
+<pre class="snippet-code" data-endpoint="/queue/ptk_live_a1b2c3d4e5f67890abcdef123456" data-method="GET">curl -X GET "https://sandbox-api.nasaq-khaffaq.com/v1/connect/queue/ptk_live_a1b2c3d4e5f67890abcdef123456" \
   -H "Accept: application/json"</pre>
                         </div>
 
@@ -1659,7 +1663,7 @@
                             <button class="copy-code-btn" onclick="copySnippet(this)">نسخ الكود</button>
                         </div>
                         <div class="code-snippet-body">
-<pre class="snippet-code" data-endpoint="/facilities/10/appointments/TB-SR8492/cancel" data-method="POST" data-idempotent="true" data-body='{"cancellation_reason":"طلب المريض - ظروف خاصة"}'>curl -X POST "https://sandbox-api.tebiby.com/v1/connect/facilities/10/appointments/TB-SR8492/cancel" \
+<pre class="snippet-code" data-endpoint="/facilities/10/appointments/TB-SR8492/cancel" data-method="POST" data-idempotent="true" data-body='{"cancellation_reason":"طلب المريض - ظروف خاصة"}'>curl -X POST "https://sandbox-api.nasaq-khaffaq.com/v1/connect/facilities/10/appointments/TB-SR8492/cancel" \
   -H "Authorization: Bearer tb_test_sk_sec9988776655" \
   -H "Idempotency-Key: a1b2c3d4-e5f6-789a-bcde-f0123456789a" \
   -H "Content-Type: application/json" \
@@ -1807,8 +1811,8 @@
         let currentLang = 'curl';   // curl | js | php | python
 
         const baseUrls = {
-            sandbox: 'https://sandbox-api.tebiby.com/v1/connect',
-            live: 'https://api.tebiby.com/v1/connect'
+            sandbox: 'https://sandbox-api.nasaq-khaffaq.com/v1/connect',
+            live: 'https://api.nasaq-khaffaq.com/v1/connect'
         };
 
         // Theme Toggle
@@ -1954,7 +1958,7 @@
         // Mock Errors
         const mockErrorTemplates = {
             '401': {
-                type: 'https://api.tebiby.com/errors/ERR_UNAUTHORIZED',
+                type: 'https://api.nasaq-khaffaq.com/errors/ERR_UNAUTHORIZED',
                 title: 'Unauthorized',
                 status: 401,
                 code: 'ERR_UNAUTHORIZED',
@@ -1963,7 +1967,7 @@
                 timestamp: '2026-11-22T18:30:00Z'
             },
             '404': {
-                type: 'https://api.tebiby.com/errors/ERR_RESOURCE_NOT_FOUND',
+                type: 'https://api.nasaq-khaffaq.com/errors/ERR_RESOURCE_NOT_FOUND',
                 title: 'Resource Not Found',
                 status: 404,
                 code: 'ERR_RESOURCE_NOT_FOUND',
@@ -1972,7 +1976,7 @@
                 timestamp: '2026-11-22T18:30:00Z'
             },
             '422_PRICE': {
-                type: 'https://api.tebiby.com/errors/ERR_PRICE_MISMATCH',
+                type: 'https://api.nasaq-khaffaq.com/errors/ERR_PRICE_MISMATCH',
                 title: 'Price Mismatch',
                 status: 422,
                 code: 'ERR_PRICE_MISMATCH',
@@ -1981,7 +1985,7 @@
                 timestamp: '2026-11-22T18:30:00Z'
             },
             '409_CONFLICT': {
-                type: 'https://api.tebiby.com/errors/ERR_CONFLICT_IN_FLIGHT',
+                type: 'https://api.nasaq-khaffaq.com/errors/ERR_CONFLICT_IN_FLIGHT',
                 title: 'Request In Flight',
                 status: 409,
                 code: 'ERR_CONFLICT_IN_FLIGHT',
@@ -1990,7 +1994,7 @@
                 timestamp: '2026-11-22T18:30:00Z'
             },
             '422_SLOT': {
-                type: 'https://api.tebiby.com/errors/ERR_SLOT_NOT_AVAILABLE',
+                type: 'https://api.nasaq-khaffaq.com/errors/ERR_SLOT_NOT_AVAILABLE',
                 title: 'Slot Not Available',
                 status: 422,
                 code: 'ERR_SLOT_NOT_AVAILABLE',
@@ -1999,7 +2003,7 @@
                 timestamp: '2026-11-22T18:30:00Z'
             },
             '404_TOKEN': {
-                type: 'https://api.tebiby.com/errors/ERR_RESOURCE_NOT_FOUND',
+                type: 'https://api.nasaq-khaffaq.com/errors/ERR_RESOURCE_NOT_FOUND',
                 title: 'Invalid or Expired Token',
                 status: 404,
                 code: 'ERR_RESOURCE_NOT_FOUND',
@@ -2008,7 +2012,7 @@
                 timestamp: '2026-11-22T18:30:00Z'
             },
             '409_STATE': {
-                type: 'https://api.tebiby.com/errors/ERR_INVALID_STATE',
+                type: 'https://api.nasaq-khaffaq.com/errors/ERR_INVALID_STATE',
                 title: 'Invalid State Transition',
                 status: 409,
                 code: 'ERR_INVALID_STATE',

@@ -2,10 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\Patient\StoreDoctorReviewRequest;
 use App\Models\Appointment;
+use App\Models\DoctorReview;
 use App\Models\MedicalRecord;
 use App\Models\Prescription;
 use App\Models\User;
+use App\Services\DoctorReviewService;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -20,6 +24,59 @@ class PatientPortalController extends Controller
             abort(401);
         }
 
+        $today = Carbon::today()->toDateString();
+
+        // 1. Automatically mark past unattended appointments as 'no_show'
+        Appointment::syncPastAppointments();
+
+        // 2. Fetch Today's Appointment (Strictly for today's date)
+        $todayApptModel = Appointment::with([
+            'doctor.user',
+            'doctor.specialty',
+            'doctor.clinic',
+            'facility',
+            'queueTicket',
+            'prescription',
+            'review',
+        ])
+        ->where('patient_id', $user->id)
+        ->whereDate('appointment_date', $today)
+        ->whereIn('status', ['booked', 'waiting', 'confirmed', 'in_consultation', 'completed'])
+        ->orderByDesc('id')
+        ->first();
+
+        $todayAppointment = null;
+        if ($todayApptModel) {
+            $facility = $todayApptModel->facility ?? $todayApptModel->doctor?->clinic;
+
+            $peopleAhead = 0;
+            if ($todayApptModel->status === 'waiting') {
+                $peopleAhead = Appointment::where('doctor_id', $todayApptModel->doctor_id)
+                    ->whereDate('appointment_date', $today)
+                    ->where('status', 'waiting')
+                    ->where('id', '<', $todayApptModel->id)
+                    ->count();
+            }
+
+            $todayAppointment = array_merge($todayApptModel->toArray(), [
+                'clinic_location' => $facility ? [
+                    'id' => $facility->id,
+                    'name' => $facility->name,
+                    'branch_name' => $facility->branch_name,
+                    'address' => $facility->address,
+                    'city' => $facility->city,
+                    'district' => $facility->district,
+                    'phone' => $facility->phone,
+                    'latitude' => $facility->latitude ?? 24.6978,
+                    'longitude' => $facility->longitude ?? 46.6841,
+                    'checkin_code' => 'NASAQ-FAC-' . $facility->id,
+                ] : null,
+                'people_ahead' => $peopleAhead,
+                'is_today' => true,
+            ]);
+        }
+
+        // 3. Upcoming Future Appointments (strictly appointment_date > today)
         $rawUpcoming = Appointment::with([
             'doctor.user',
             'doctor.specialty',
@@ -28,24 +85,14 @@ class PatientPortalController extends Controller
             'queueTicket',
         ])
         ->where('patient_id', $user->id)
-        ->whereIn('status', ['booked', 'waiting', 'confirmed', 'in_consultation'])
+        ->whereDate('appointment_date', '>', $today)
+        ->whereIn('status', ['booked', 'confirmed'])
         ->orderBy('appointment_date')
         ->orderBy('appointment_time')
         ->get();
 
         $upcomingAppointments = $rawUpcoming->map(function ($appt) {
             $facility = $appt->facility ?? $appt->doctor?->clinic;
-
-            // Calculate how many people ahead in lobby waiting for the same doctor today
-            $peopleAhead = 0;
-            if ($appt->status === 'waiting') {
-                $peopleAhead = Appointment::where('doctor_id', $appt->doctor_id)
-                    ->whereDate('appointment_date', $appt->appointment_date)
-                    ->where('status', 'waiting')
-                    ->where('id', '<', $appt->id)
-                    ->count();
-            }
-
             return array_merge($appt->toArray(), [
                 'clinic_location' => $facility ? [
                     'id' => $facility->id,
@@ -57,23 +104,34 @@ class PatientPortalController extends Controller
                     'phone' => $facility->phone,
                     'latitude' => $facility->latitude ?? 24.6978,
                     'longitude' => $facility->longitude ?? 46.6841,
-                    'checkin_code' => 'TEBBY-FAC-' . $facility->id,
+                    'checkin_code' => 'NASAQ-FAC-' . $facility->id,
                 ] : null,
-                'people_ahead' => $peopleAhead,
+                'people_ahead' => 0,
+                'is_today' => false,
             ]);
         });
 
+        // 4. Past Appointments (completed, missed/no_show, cancelled, or passed date)
         $pastAppointments = Appointment::with([
             'doctor.user',
             'doctor.specialty',
             'doctor.clinic',
             'facility',
             'prescription',
+            'review',
         ])
         ->where('patient_id', $user->id)
-        ->whereIn('status', ['completed', 'cancelled'])
+        ->where(function ($q) use ($today) {
+            $q->whereIn('status', ['completed', 'cancelled', 'no_show'])
+              ->orWhereDate('appointment_date', '<', $today);
+        })
         ->orderByDesc('appointment_date')
+        ->orderByDesc('appointment_time')
         ->get();
+
+        $completedAppointments = $pastAppointments->filter(fn ($a) => $a->status === 'completed')->values();
+        $missedAppointments = $pastAppointments->filter(fn ($a) => in_array($a->status, ['no_show', 'booked', 'waiting', 'confirmed']))->values();
+        $cancelledAppointments = $pastAppointments->filter(fn ($a) => $a->status === 'cancelled')->values();
 
         $prescriptions = Prescription::with([
             'doctor.user',
@@ -89,23 +147,60 @@ class PatientPortalController extends Controller
         ->orderByDesc('record_date')
         ->get();
 
+        $reviewsCount = DoctorReview::where('patient_id', $user->id)->count();
+
         return Inertia::render('patient/portal', [
             'patient' => [
                 'id' => $user->id,
                 'name' => $user->name,
                 'email' => $user->email,
-                'phone' => $user->phone ?? 'غير مسجل',
-                'national_id' => $user->national_id ?? 'غير متوفر',
+                'phone' => $user->phone ?? '',
+                'national_id' => $user->national_id ?? '',
                 'avatar' => $user->avatar,
-                'insurance' => 'تأمين طبي معتمد',
-                'membership_id' => $user->national_id ?? 'N/A',
-                'national_address' => 'المملكة العربية السعودية',
             ],
+            'stats' => [
+                'upcomingCount' => $upcomingAppointments->count(),
+                'completedCount' => $completedAppointments->count(),
+                'prescriptionsCount' => $prescriptions->count(),
+                'reviewsCount' => $reviewsCount,
+            ],
+            'todayAppointment' => $todayAppointment,
             'upcomingAppointments' => $upcomingAppointments,
             'pastAppointments' => $pastAppointments,
+            'completedAppointments' => $completedAppointments,
+            'missedAppointments' => $missedAppointments,
+            'cancelledAppointments' => $cancelledAppointments,
             'prescriptions' => $prescriptions,
             'medicalRecords' => $medicalRecords,
         ]);
+    }
+
+    /**
+     * Store or update the patient's rating & review for a completed appointment.
+     */
+    public function storeReview(
+        StoreDoctorReviewRequest $request,
+        Appointment $appointment,
+        DoctorReviewService $reviewService
+    ) {
+        $validated = $request->validated();
+
+        $review = $reviewService->submitReview(
+            $request->user(),
+            $appointment,
+            (int) $validated['rating'],
+            $validated['comment'] ?? null
+        );
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'شكراً لتقييمك! تم حفظ تقييمك وتحديث تقييم الطبيب بنجاح.',
+                'review' => $review,
+            ]);
+        }
+
+        return back()->with('success', 'شكراً لتقييمك! تم حفظ تقييمك للطبيب بنجاح.');
     }
 
     /**
@@ -141,6 +236,8 @@ class PatientPortalController extends Controller
             $validPatterns = [
                 (string) $targetFacilityId,
                 'FAC-' . $targetFacilityId,
+                'NASAQ-FAC-' . $targetFacilityId,
+                'NASAQ-FACILITY-' . $targetFacilityId,
                 'TEBBY-FAC-' . $targetFacilityId,
                 'TEBBY-FACILITY-' . $targetFacilityId,
             ];

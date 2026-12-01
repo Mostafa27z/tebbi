@@ -20,6 +20,92 @@ export function formatArabicDate(dateStr?: string | null): string {
     }
 }
 
+const ARABIC_DAYS = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+const ARABIC_MONTHS = [
+    'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
+    'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'
+];
+
+// Returns the Arabic day of the week, e.g. "الأحد"
+export function formatArabicDayOfWeek(dateStr?: string | null): string {
+    if (!dateStr) return '';
+    try {
+        const clean = dateStr.includes('T') ? dateStr.split('T')[0] : dateStr;
+        const parts = clean.split('-');
+        if (parts.length < 3) return '';
+        const year = parseInt(parts[0], 10);
+        const month = parseInt(parts[1], 10);
+        const day = parseInt(parts[2], 10);
+        if (isNaN(year) || isNaN(month) || isNaN(day)) return '';
+        const date = new Date(year, month - 1, day);
+        return ARABIC_DAYS[date.getDay()] || '';
+    } catch {
+        return '';
+    }
+}
+
+// Formats date to long Arabic readable format, e.g. "الأحد، 29 نوفمبر 2026"
+export function formatArabicFullDate(dateStr?: string | null): string {
+    if (!dateStr) return '—';
+    try {
+        const clean = dateStr.includes('T') ? dateStr.split('T')[0] : dateStr;
+        const parts = clean.split('-');
+        if (parts.length < 3) return dateStr;
+        const year = parseInt(parts[0], 10);
+        const month = parseInt(parts[1], 10);
+        const day = parseInt(parts[2], 10);
+        if (isNaN(year) || isNaN(month) || isNaN(day)) return dateStr;
+        const date = new Date(year, month - 1, day);
+        const dayName = ARABIC_DAYS[date.getDay()] || '';
+        const monthName = ARABIC_MONTHS[month - 1] || '';
+        return dayName ? `${dayName}، ${day} ${monthName} ${year}` : `${day} ${monthName} ${year}`;
+    } catch {
+        return dateStr || '—';
+    }
+}
+
+export interface FormattedDateWithDay {
+    dayName: string;
+    formattedDate: string;
+    isToday: boolean;
+    displayLabel: string;
+}
+
+// Returns day name, clean date, and whether it represents today
+export function formatArabicDateWithDay(
+    dateStr?: string | null,
+    referenceTodayStr?: string | null
+): FormattedDateWithDay {
+    if (!dateStr) {
+        return { dayName: '', formattedDate: '—', isToday: false, displayLabel: '—' };
+    }
+    try {
+        const clean = dateStr.includes('T') ? dateStr.split('T')[0] : dateStr;
+        const dayName = formatArabicDayOfWeek(clean);
+        const formattedDate = formatArabicDate(clean);
+
+        let isToday = false;
+        if (referenceTodayStr && referenceTodayStr !== 'all') {
+            const cleanRef = referenceTodayStr.includes('T') ? referenceTodayStr.split('T')[0] : referenceTodayStr;
+            isToday = clean === cleanRef;
+        } else {
+            const now = new Date();
+            const y = now.getFullYear();
+            const m = String(now.getMonth() + 1).padStart(2, '0');
+            const d = String(now.getDate()).padStart(2, '0');
+            isToday = clean === `${y}-${m}-${d}`;
+        }
+
+        const displayLabel = isToday
+            ? (dayName ? `اليوم (${dayName})` : 'اليوم')
+            : (dayName ? `${dayName} ${formattedDate}` : formattedDate);
+
+        return { dayName, formattedDate, isToday, displayLabel };
+    } catch {
+        return { dayName: '', formattedDate: dateStr, isToday: false, displayLabel: dateStr };
+    }
+}
+
 // Formats 24h "17:40:00" to clean 12-hour Arabic format "05:40 م"
 export function format12HourTime(timeStr?: string | null): string {
     if (!timeStr) return '—';

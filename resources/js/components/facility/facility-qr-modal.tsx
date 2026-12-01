@@ -96,7 +96,7 @@ export const FacilityQrModal: React.FC<FacilityQrModalProps> = ({
 
                 ctx.fillStyle = '#94A3B8';
                 ctx.font = '14px Cairo, Arial, sans-serif';
-                ctx.fillText(`رمز المنشأة: ${qrValue} • منصة طبيبي`, canvas.width / 2, 645);
+                ctx.fillText(`رمز المنشأة: ${qrValue} • منصة نَسَق خفَّاق`, canvas.width / 2, 645);
 
                 const link = document.createElement('a');
                 link.download = `QR-${facility.name}.png`;
@@ -158,7 +158,7 @@ export const FacilityQrModal: React.FC<FacilityQrModalProps> = ({
                             امسح لتسجيل الوصول الفوري
                         </h4>
                         <p className="text-xs text-gray-500 mt-1 max-w-xs mx-auto leading-relaxed">
-                            يقوم المريض بمسح هذا الرمز بكاميرا الجوال أو من حسابه في منصة طبيبي لتأكيد وصوله بالعيادة فوراً وتجاوز طابور الكاونتر.
+                            يقوم المريض بمسح هذا الرمز بكاميرا الجوال أو من حسابه في منصة نَسَق خفَّاق لتأكيد وصوله بالعيادة فوراً وتجاوز طابور الكاونتر.
                         </p>
                     </div>
 

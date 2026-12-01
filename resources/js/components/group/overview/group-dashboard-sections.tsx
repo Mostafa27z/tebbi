@@ -117,7 +117,7 @@ export const GroupOverviewHero = memo(function GroupOverviewHero({
                     </p>
                     <div className="flex items-center gap-2 pt-1 font-mono text-xs text-[#005ab5] font-bold" dir="ltr">
                         <span className="truncate">
-                            {typeof window !== 'undefined' ? window.location.origin : 'https://tebiby.com'}/group/{group.slug}
+                            {typeof window !== 'undefined' ? window.location.origin : 'https://nasaq-khaffaq.com'}/group/{group.slug}
                         </span>
                     </div>
                 </div>
@@ -137,7 +137,7 @@ export const GroupOverviewHero = memo(function GroupOverviewHero({
                     </button>
                     <a
                         href={`https://wa.me/?text=${encodeURIComponent(
-                            `احجز موعدك في ${group.name_ar} عبر منصة طبيبي:\n${
+                            `احجز موعدك في ${group.name_ar} عبر منصة نَسَق خفَّاق:\n${
                                 typeof window !== 'undefined' ? window.location.origin : ''
                             }/group/${group.slug}`
                         )}`}

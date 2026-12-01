@@ -152,7 +152,7 @@ export const ServiceFormModal: React.FC<ServiceFormModalProps> = ({
                         onChange={(e) => setPrice(e.target.value)}
                         error={errors.price}
                         icon={<DollarSign className="w-4 h-4" />}
-                        helperText="السعر الأساسي قبل الضريبة (15%)"
+                        helperText="السعر النهائي للخدمة المعروض للمريض"
                     />
 
                     <FormInput

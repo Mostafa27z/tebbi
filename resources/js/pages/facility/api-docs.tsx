@@ -25,7 +25,7 @@ export default function FacilityApiDocsPage({ facility, metrics, counts }: Props
             branchName={facility.branch_name}
             counts={counts}
         >
-            <Head title="دليل ومواصفات الربط البرمجي (API Documentation) - طبيبي" />
+            <Head title="دليل ومواصفات الربط البرمجي (API Documentation) - نَسَق خفَّاق" />
 
             <div className="space-y-6">
                 {/* Header CTA */}

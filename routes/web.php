@@ -10,6 +10,7 @@ use App\Http\Controllers\GroupLandingController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LiveQueueController;
 use App\Http\Controllers\PatientPortalController;
+use App\Http\Controllers\PrescriptionPdfController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -26,13 +27,25 @@ Route::post('/appointments/book', [BookingController::class, 'store'])
 Route::get('/api/doctors/{doctor}/booked-slots', [BookingController::class, 'bookedSlots'])
     ->name('doctors.booked-slots');
 
-// Authenticated Live Queue Tracker (Strict Auth: Patient owner, Doctor, or Admin)
-Route::middleware(['auth'])->group(function () {
-    Route::get('/queue/{bookingReference}', [LiveQueueController::class, 'show'])->name('queue.show');
-    Route::get('/api/queue/{bookingReference}/status', [LiveQueueController::class, 'status'])
-        ->middleware('throttle:60,1')
-        ->name('queue.status');
-});
+// Live Queue Tracker (Accessible directly via unique Booking Reference from WhatsApp / SMS / Portal)
+Route::get('/queue/{bookingReference}', [LiveQueueController::class, 'show'])->name('queue.show');
+Route::get('/live-queue/{bookingReference}', [LiveQueueController::class, 'show'])->name('queue.live-alias');
+Route::get('/api/queue/{bookingReference}/status', [LiveQueueController::class, 'status'])
+    ->middleware('throttle:60,1')
+    ->name('queue.status');
+
+// Hospital Branded Prescription PDF (View, Print, Download)
+Route::get('/prescriptions/{prescription}/pdf', [\App\Http\Controllers\PrescriptionPdfController::class, 'show'])
+    ->name('prescriptions.pdf');
+
+// Error Pages Preview & Direct Access Routes (404, 403, 500, 419, 503)
+Route::get('/error/{code?}', function ($code = 404) {
+    $validCodes = [400, 403, 404, 419, 500, 503];
+    $status = in_array((int) $code, $validCodes) ? (int) $code : 404;
+    return \Inertia\Inertia::render('error/index', [
+        'status' => $status,
+    ]);
+})->name('error.preview');
 
 // Patient Protected Routes
 Route::middleware(['auth', 'role:patient'])->group(function () {
@@ -51,6 +64,7 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::get('/admin', fn() => redirect()->route('admin.analytics'));
     Route::get('/admin/dashboard', fn() => redirect()->route('admin.analytics'));
     Route::get('/admin/analytics', [AdminDashboardController::class, 'analytics'])->name('admin.analytics');
+    Route::get('/api/admin/analytics', [AdminDashboardController::class, 'analyticsData'])->name('admin.analytics.data');
     Route::get('/admin/groups', [AdminDashboardController::class, 'groups'])->name('admin.groups');
     Route::get('/admin/clinics', [AdminDashboardController::class, 'clinics'])->name('admin.clinics');
     Route::get('/admin/admins', [AdminDashboardController::class, 'admins'])->name('admin.admins');
@@ -120,7 +134,23 @@ Route::get('/groups/{slug}', fn ($slug) => redirect()->route('group.landing', ['
 
 // Facility Admin & Reception Routes (مدير المستشفى/العيادة والاستقبال)
 Route::middleware(['auth'])->group(function () {
+    Route::get('/facility/overview', [FacilityDashboardController::class, 'overview'])->name('facility.overview');
+    Route::get('/api/facility/overview', [FacilityDashboardController::class, 'overviewData'])->name('facility.overview.data');
     Route::get('/facility/dashboard', [FacilityDashboardController::class, 'index'])->name('facility.dashboard');
+    Route::get('/facility/dashboard/active', [FacilityDashboardController::class, 'indexActive'])->name('facility.dashboard.active');
+    Route::get('/facility/dashboard/today', [FacilityDashboardController::class, 'indexToday'])->name('facility.dashboard.today');
+    Route::get('/facility/dashboard/all', [FacilityDashboardController::class, 'indexAll'])->name('facility.dashboard.all');
+    Route::get('/facility/dashboard/date/{date}', [FacilityDashboardController::class, 'indexByDate'])
+        ->where('date', '\d{4}-\d{2}-\d{2}')
+        ->name('facility.dashboard.date');
+
+    // Dedicated JSON Queue Endpoints per View (prevents tab overlap & stale-poll overwrites)
+    Route::get('/api/facility/queue/active', [FacilityDashboardController::class, 'queueActive'])->name('facility.queue.active');
+    Route::get('/api/facility/queue/today', [FacilityDashboardController::class, 'queueToday'])->name('facility.queue.today');
+    Route::get('/api/facility/queue/all', [FacilityDashboardController::class, 'queueAll'])->name('facility.queue.all');
+    Route::get('/api/facility/queue/date/{date}', [FacilityDashboardController::class, 'queueByDate'])
+        ->where('date', '\d{4}-\d{2}-\d{2}')
+        ->name('facility.queue.date');
     Route::get('/api/facility/live-sync', [FacilityDashboardController::class, 'liveSync'])->name('facility.live-sync');
     Route::get('/facility/doctors', [FacilityDashboardController::class, 'doctors'])->name('facility.doctors');
     Route::post('/facility/doctors', [FacilityDashboardController::class, 'storeDoctor'])->name('facility.doctors.store');
@@ -153,6 +183,8 @@ Route::middleware(['auth'])->group(function () {
 
 // Doctor Operational Dashboard & Live Consultation Routes (لوحة الطبيب وإدارة الكشوفات)
 Route::middleware(['auth', 'role:doctor'])->group(function () {
+    Route::get('/doctor/overview', [DoctorDashboardController::class, 'overview'])->name('doctor.overview');
+    Route::get('/api/doctor/overview', [DoctorDashboardController::class, 'overviewData'])->name('doctor.overview.data');
     Route::get('/doctor/dashboard', [DoctorDashboardController::class, 'index'])->name('doctor.dashboard');
     Route::get('/doctor/services', [DoctorDashboardController::class, 'services'])->name('doctor.services');
     Route::post('/doctor/services', [DoctorDashboardController::class, 'storeService'])->name('doctor.services.store');
@@ -162,6 +194,11 @@ Route::middleware(['auth', 'role:doctor'])->group(function () {
     Route::put('/doctor/slot-capacity', [DoctorDashboardController::class, 'updateSlotCapacity'])->name('doctor.slot-capacity.update');
     Route::get('/doctor/history', [DoctorDashboardController::class, 'history'])->name('doctor.history');
     Route::get('/doctor/schedule', [DoctorDashboardController::class, 'schedule'])->name('doctor.schedule');
+    Route::post('/doctor/schedule/shifts', [DoctorDashboardController::class, 'storeScheduleShift'])->name('doctor.schedule.shifts.store');
+    Route::put('/doctor/schedule/shifts/{schedule}', [DoctorDashboardController::class, 'updateScheduleShift'])->name('doctor.schedule.shifts.update');
+    Route::post('/doctor/schedule/shifts/{schedule}/toggle', [DoctorDashboardController::class, 'toggleScheduleShift'])->name('doctor.schedule.shifts.toggle');
+    Route::delete('/doctor/schedule/shifts/{schedule}', [DoctorDashboardController::class, 'destroyScheduleShift'])->name('doctor.schedule.shifts.destroy');
+    Route::post('/doctor/schedule/copy-day', [DoctorDashboardController::class, 'copyScheduleDay'])->name('doctor.schedule.copy-day');
     Route::post('/doctor/queue/call-next', [DoctorDashboardController::class, 'callNext'])->name('doctor.call-next');
     Route::post('/doctor/appointments/{appointment}/start', [DoctorDashboardController::class, 'startConsultation'])->name('doctor.appointments.start');
     Route::post('/doctor/appointments/{appointment}/complete', [DoctorDashboardController::class, 'completeConsultation'])->name('doctor.appointments.complete');
@@ -170,12 +207,16 @@ Route::middleware(['auth', 'role:doctor'])->group(function () {
     Route::post('/doctor/toggle-availability', [DoctorDashboardController::class, 'toggleAvailability'])->name('doctor.toggle-availability');
 });
 
-// Patient Portal Routes (بوابة المريض والتتبع الحي والخرائط وتأكيد الحضور الذكي)
+// Patient Portal Routes (بوابة المريض والتتبع الحي والخرائط وتأكيد الحضور الذكي والتقييم)
 Route::middleware(['auth'])->group(function () {
     Route::get('/portal', fn() => redirect()->route('patient.portal'));
     Route::get('/patient/portal', [PatientPortalController::class, 'index'])->name('patient.portal');
     Route::post('/patient/check-in', [PatientPortalController::class, 'checkIn'])->name('patient.check-in');
+    Route::post('/patient/appointments/{appointment}/review', [PatientPortalController::class, 'storeReview'])->name('patient.appointments.review');
 });
+
+// Hospital Branded Prescription PDF (طباعة وعرض الوصفة الطبية المعتمدة للمنشأة)
+Route::get('/prescriptions/{prescription}/pdf', [PrescriptionPdfController::class, 'show'])->name('prescriptions.pdf');
 
 // Dashboard Route - Smart Role-based Redirect
 Route::middleware(['auth'])->get('/dashboard', function () {

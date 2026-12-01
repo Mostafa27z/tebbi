@@ -92,17 +92,17 @@ export default function TebibyHeader() {
             <div className="max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8">
                 <div className="flex items-center justify-between h-20">
                     {/* Logo */}
-                    <div className="flex items-center gap-10">
-                        <Link href="/" className="flex items-center gap-3 group">
-                            <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-[#005ab5] to-[#0072e2] flex items-center justify-center text-white shadow-md shadow-blue-500/20 group-hover:scale-105 transition-transform">
-                                <span className="material-symbols-outlined text-[28px]">health_and_safety</span>
-                            </div>
-                            <div>
-                                <div className="flex items-center gap-1.5">
-                                    <span className="font-extrabold text-2xl tracking-tight text-[#005ab5] font-['Cairo']">طبيبي</span>
-                                    <span className="text-[10px] font-bold bg-[#68fadd]/20 text-[#006b5c] px-2 py-0.5 rounded-full border border-[#006b5c]/20">Tebiby VIP</span>
-                                </div>
-                                <span className="text-xs text-gray-500 font-medium block">الحجز الذكي والتتبع الحي للعيادات</span>
+                    <div className="flex items-center gap-8">
+                        <Link href="/" className="flex items-center gap-3.5 group py-1">
+                            <img
+                                src="/logo.webp"
+                                alt="نَسَق خفَّاق"
+                                className="h-12 sm:h-14 lg:h-16 w-auto max-w-[240px] sm:max-w-[280px] object-contain transition-transform group-hover:scale-105 duration-200 drop-shadow-xs"
+                            />
+                            <div className="hidden sm:flex flex-col border-r-2 border-slate-200 pr-3 mr-1">
+                                <span className="text-[11px] font-bold text-gray-500 font-['Tajawal'] leading-tight">
+                                    تنظيم أذكى وإنجاز أسرع.
+                                </span>
                             </div>
                         </Link>
 

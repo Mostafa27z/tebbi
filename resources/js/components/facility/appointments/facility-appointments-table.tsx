@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { Calendar, CheckCircle2, Clock, AlertCircle, ExternalLink } from 'lucide-react';
+import { Calendar, CheckCircle2, Clock, AlertCircle, ExternalLink, FileText } from 'lucide-react';
 import { cn, formatArabicDate, format12HourTime } from '@/lib/utils';
 import {
     CustomSelect,
@@ -310,15 +310,28 @@ export const FacilityAppointmentsTable: React.FC<FacilityAppointmentsTableProps>
                                         </span>
                                     </td>
                                     <td className="py-3.5 px-4 text-center">
-                                        <a
-                                            href={`/queue/${appt.booking_reference}`}
-                                            target="_blank"
-                                            rel="noreferrer"
-                                            className="p-1.5 rounded-lg text-slate-400 hover:text-[#005ab5] hover:bg-blue-50 transition-colors inline-block"
-                                            title="عرض شاشة التتبع الحي"
-                                        >
-                                            <ExternalLink className="w-4 h-4" />
-                                        </a>
+                                        <div className="flex items-center justify-center gap-1.5">
+                                            <a
+                                                href={`/queue/${appt.booking_reference}`}
+                                                target="_blank"
+                                                rel="noreferrer"
+                                                className="p-1.5 rounded-lg text-slate-400 hover:text-[#005ab5] hover:bg-blue-50 transition-colors inline-block"
+                                                title="عرض شاشة التتبع الحي"
+                                            >
+                                                <ExternalLink className="w-4 h-4" />
+                                            </a>
+                                            {appt.prescription && (
+                                                <a
+                                                    href={`/prescriptions/${appt.prescription.id}/pdf`}
+                                                    target="_blank"
+                                                    rel="noreferrer"
+                                                    className="p-1.5 rounded-lg text-teal-600 hover:text-teal-800 hover:bg-teal-50 transition-colors inline-block"
+                                                    title="طباعة الروشتة المعتمدة (PDF)"
+                                                >
+                                                    <FileText className="w-4 h-4" />
+                                                </a>
+                                            )}
+                                        </div>
                                     </td>
                                 </tr>
                             );

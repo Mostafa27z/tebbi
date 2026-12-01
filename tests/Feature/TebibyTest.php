@@ -27,10 +27,10 @@ class TebibyTest extends TestCase
         $response->assertStatus(200);
     }
 
-    public function test_guest_is_redirected_to_login_for_live_queue(): void
+    public function test_guest_can_view_live_queue_with_booking_reference(): void
     {
         $response = $this->get('/queue/TB-92841');
-        $response->assertRedirect('/login');
+        $response->assertStatus(200);
     }
 
     public function test_owner_patient_can_view_live_queue(): void
@@ -40,11 +40,11 @@ class TebibyTest extends TestCase
         $response->assertStatus(200);
     }
 
-    public function test_other_patient_cannot_view_someone_elses_live_queue(): void
+    public function test_patient_can_view_live_queue_with_valid_reference(): void
     {
         $otherPatient = User::where('email', 'fahad.s@gmail.com')->first();
         $response = $this->actingAs($otherPatient)->get('/queue/TB-92841');
-        $response->assertStatus(403);
+        $response->assertStatus(200);
     }
 
     public function test_doctor_can_view_patient_live_queue(): void
@@ -66,6 +66,40 @@ class TebibyTest extends TestCase
         $doctorUser = User::where('role', 'doctor')->first();
         $response = $this->actingAs($doctorUser)->get('/doctor/dashboard');
         $response->assertStatus(200);
+    }
+
+    public function test_doctor_dashboard_shows_waiting_patient_even_if_booked_for_future_date(): void
+    {
+        $doctorUser = User::where('role', 'doctor')->first();
+        $doctor = $doctorUser->doctorProfile;
+        $patient = User::where('role', 'patient')->first();
+
+        // Create an appointment for tomorrow that is marked 'waiting' (checked in at reception)
+        $tomorrow = \Carbon\Carbon::today()->addDay()->toDateString();
+        \App\Models\Appointment::create([
+            'booking_reference' => 'TB-WAITING-FUTURE',
+            'facility_id' => $doctor->clinic_id,
+            'doctor_id' => $doctor->id,
+            'patient_id' => $patient->id,
+            'appointment_date' => $tomorrow,
+            'appointment_time' => '17:30:00',
+            'status' => 'waiting',
+            'payment_status' => 'paid',
+            'payment_method' => 'cash',
+            'consultation_fee' => 150,
+            'total_amount' => 150,
+        ]);
+
+        $response = $this->actingAs($doctorUser)->get('/doctor/dashboard');
+        $response->assertStatus(200);
+
+        $response->assertInertia(function (\Inertia\Testing\AssertableInertia $page) {
+            $appts = collect($page->toArray()['props']['todayAppointments'] ?? []);
+            $this->assertTrue(
+                $appts->pluck('booking_reference')->contains('TB-WAITING-FUTURE'),
+                'Doctor dashboard must include waiting patient even if their booking was scheduled for a future date'
+            );
+        });
     }
 
     public function test_admin_analytics_loads_for_admin(): void

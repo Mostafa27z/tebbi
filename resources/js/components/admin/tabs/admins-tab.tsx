@@ -136,7 +136,7 @@ export const AdminsTab: React.FC<AdminsTabProps> = ({
                                             </div>
                                         </td>
                                         <td className="py-3.5 px-4 text-gray-400 font-mono text-[11px]">
-                                            {a.assigned_at}
+                                            {a.assigned_at || a.created_at}
                                         </td>
                                         <td className="py-3.5 px-4">
                                             <button

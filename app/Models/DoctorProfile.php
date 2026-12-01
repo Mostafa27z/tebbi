@@ -119,6 +119,11 @@ class DoctorProfile extends Model
         return $this->hasMany(Prescription::class, 'doctor_id');
     }
 
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(DoctorReview::class, 'doctor_profile_id')->orderByDesc('created_at');
+    }
+
     public function services(): HasMany
     {
         return $this->hasMany(DoctorService::class, 'doctor_profile_id')
